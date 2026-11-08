@@ -72,9 +72,10 @@ zwei Felder gibt es erst, wenn die Spiellogik Vierfeld-Belegung kennt (Abschnitt
 
 Grundlage ist die Swatch des Dungeon-Tilesets (`dungeontileset-extended-palette.png`, 37 Farben). Das Tileset selbst
 nutzt 70 Farben; 36 davon fehlen in der Swatch, darunter eine kühle Rampe für Stahl, Knochen und Untote, drei
-Swatch-Farben kommen im Tileset gar nicht vor. Verbindlich bis zur Entscheidung in Abschnitt 9: die 37 Swatch-Farben plus
-diese kühle Rampe, zusammen 44. Sie liegen als `Art/Palette.png` (11×4 Pixel, einer je Farbe) neben dieser Datei, die
-Materialrampen für PixelLab in `Art/Ramps/` (`GrassSoil`, `Villager`, `BoneSteelRust`). UI darf eigene Farben haben. Für
+Swatch-Farben kommen im Tileset gar nicht vor. Verbindlich (Entscheidung 3, Luke 2026-11-08): die 37 Swatch-Farben, die
+kühle Rampe aus dem Tileset und die Erweiterung vom Bewohner (drei Oliv, drei warme Braun), zusammen 50. Sie liegen als
+`Art/Palette.png` (10×5 Pixel, einer je Farbe) neben dieser Datei, die Materialrampen für PixelLab in `Art/Ramps/`
+(`GrassSoil`, `Villager`, `BoneSteelRust`, `HouseWall`, `Tree`, `Water`, `CaveRock`). UI darf eigene Farben haben. Für
 PixelLab: Hex-Liste im Parameter `palette` (nur Pro-Werkzeuge), PNG als `color_image` (pixflux) oder `palette_image`
 (reduce_colors); Standard-Tilesets und v3 nehmen keine Palette, dort wirken nur Beschreibung und Nachbearbeitung.
 
@@ -88,11 +89,14 @@ PixelLab: Hex-Liste im Parameter `palette` (nur Pro-Werkzeuge), PNG als `color_i
 | Braun | `#8f4029` `#775c55` `#38262d` |
 | Grau, Schwarz | `#483b3a` `#3b3332` `#302c2b` `#2b2929` `#222222` `#0e0c0c` |
 | Kühle Rampe aus dem Tileset (Ergänzung) | `#cae6f5` `#b6cbcf` `#414859` `#38607c` `#2b2f36` `#2a2a3a` `#1f1833` |
+| Oliv und Leder vom Bewohner (Erweiterung 2026-11-08) | `#30452f` `#576a3d` `#7c904d` `#4c2a28` `#683d28` `#7d5731` |
 
 Töne je Material bei 32 px: Hauptmaterial einer Figur oder eines Objekts 3 bis 4 inklusive Umrisston, Nebenmaterial
 (Stamm, Klinge, Gurt) 2 bis 3, Böden ohne Umriss 3. Grün und Braun haben in der Swatch nur drei Töne; der Schatten kommt
-dann aus Blau oder Grau (`#314152`, `#483b3a`). Befund vom 2026-11-08 am 64-px-Bewohner: Die Palette hat keine Olivtöne
-und keine warmen Lederbrauns, eine Reduktion darauf färbt Tuniken blaugrün; die Erweiterung ist in Abschnitt 9 offen.
+dann aus Blau oder Grau (`#314152`, `#483b3a`). Befund vom 2026-11-08 am 64-px-Bewohner: Die Palette hatte keine Olivtöne
+und keine warmen Lederbrauns, eine Reduktion darauf färbte Tuniken blaugrün; seit Entscheidung 3 gehören Oliv
+(`#30452f #576a3d #7c904d`, Stoff) und Leder (`#4c2a28 #683d28 #7d5731`, Gurte, Stiefel, Holz) zur Palette, und
+v3-Figuren werden mit `reduce_colors` darauf reduziert (Rampe `Villager.png`, 18 Farben).
 Fehlt ein Ton, wird die Palette erweitert, nie ein Pixel außerhalb gesetzt. Vorschlag für die Außenwelt (Zuordnung des
 Agenten, das erste Set prüft sie):
 
@@ -242,6 +246,11 @@ im Standardmodus, Pro Flash liefert immer 8.
    Fläche), Bewohner aus v3 gelungen; daraus der Wechsel auf 32 px. Erster Test bei 32 px: ein Wang-Set Gras/Erde im
    Standardmodus (1 Generierung, belegt zugleich, dass Standard-Tilesets im Trial laufen) und der Bewohner neu als v3 mit
    `size` 32 (2). Luke beurteilt beides im Spiel bei Zoom 2, dann kommt die Serie.
+   Ergebnis (2026-11-08 spät): Standard-Sets laufen im Trial; „short dry grass on dark soil“ kam braun heraus
+   (die Prompt-Automatik liest „dry“ und „soil“ als Erde), „dark green grass“ grün; der Bewohner bei 32 px ist
+   lesbar und auf die erweiterte Palette reduziert (14 Farben). Danach Wasser/Gras (gekettet), Höhlenboden/Fels
+   (`transition_size` 0,25), Hauswand und Baum erzeugt; die Legende zeigt die Vollkacheln der Sets, die
+   Übergangskacheln warten auf die Eckzuordnung (Entscheidung 9, Plan Schritt 8).
 
 ### 8.3 Kosten (Plan-Karten pixellab.ai, Stand 2026-11, ohne Gewähr)
 
@@ -314,15 +323,17 @@ vertagt; 10 ist teils geklärt. Umgesetzt für 32 px: 1 (Pixel Perfect Camera in
    PPU 32, Referenz 960×540, Crop Frame None, Grid Snapping Pixel Snapping. Ergebnis: 1080p Zoom 2 mit 30×16,9 Feldern
    (eine Kachel ist 64 Bildschirmpixel, Orthographic Size 8,4375, derselbe Ausschnitt, den Luke am 2026-11-08 bei 64 px
    abgenommen hat), 1440p Zoom 2 mit 40×22,5 Feldern (Orthographic Size 11,25), 4K Zoom 4 mit 30×16,9 Feldern. Luke
-   spielt auf 1080p. Alternativen: Referenz 1280×720 (1080p Zoom 1, 60×34 Felder, Pixelkorn 1, zu fein) oder StretchFill
+   spielt auf 1080p; Referenz 960×540 von Luke am 2026-11-08 bestätigt („passt perfekt“). Alternativen waren: Referenz
+   1280×720 (1080p Zoom 1, 60×34 Felder, Pixelkorn 1, zu fein) oder StretchFill
    mit RetroAA als Notlösung (weich, verletzt Abschnitt 1 und 7). Ohne die Komponente würde 32-px-Art bei Orthographic
    Size 6 krumm skaliert (2,8125×). Die Komponente regelt seit dem 2026-11-08 die Orthographic Size, der alte Wert 6 gilt
    nur noch ohne sie; Nebelradius 5 füllt bei 1080p 11 von 30 Feldern Breite, Gegner-Sichtweite 10 passt ins Bild.
 2. **Figurenrahmen.** Empfehlung 32×32 für alle Figuren (günstigstes Band bei PixelLab, keine Sortierungsänderung).
    Alternative 32×48 für alle Humanoiden (6 Köpfe, Y-Sortierung nötig).
-3. **Palette.** Empfehlung: 37 Swatch-Farben plus die kühle Rampe aus dem Tileset (44). Alternativen: nur 37, oder
-   Resurrect 64 übernehmen. Offen seit dem Befund am Bewohner: Erweiterung um drei Olivtöne (`#30452f #576a3d #7c904d`)
-   und drei warme Brauntöne (`#4c2a28 #683d28 #7d5731`), Empfehlung des Agenten ja, dann v3-Figuren darauf reduzieren.
+3. **Palette.** Entschieden (Luke, 2026-11-08, „passt perfekt“ zur Empfehlung): 37 Swatch-Farben, die kühle Rampe aus
+   dem Tileset und die Erweiterung vom Bewohner, drei Olivtöne (`#30452f #576a3d #7c904d`) und drei warme Brauntöne
+   (`#4c2a28 #683d28 #7d5731`), zusammen 50; v3-Figuren werden darauf reduziert. Alternativen waren: nur 37, oder
+   Resurrect 64 übernehmen.
 4. **Blickwinkel.** Empfehlung `high top-down` für alles (Standard-Tilesets zeichnen nur diesen Winkel). Am 64-px-Bewohner
    geprüft: Gesicht und Haltung lesbar. Der erste 32-px-Bewohner zeigt, ob die Andeutung reicht; sonst `low top-down`
    nur für Figuren, Kacheln bleiben `high top-down` (leichter Bruch, den viele 32-px-Spiele haben).
