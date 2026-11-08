@@ -216,7 +216,9 @@ Standardmodus, Pro Flash liefert immer 8.
    großes Inline-Base64. Fehlgeschlagene Jobs kosten nichts, abgebrochene laufende schon.
 5. Nachbearbeitung: `reduce_colors` mit `palette_image` = Materialrampe oder Projektpalette, alle Richtungen oder Frames
    eines Satzes in einem Aufruf (eine gemeinsame Palette, höchstens 512×512 Pixel), bei Bedarf `correct_pixelart`
-   (strength 0,1); dann Aseprite (8.4) und Import (6).
+   (strength 0,1); dann Aseprite (8.4) und Import (6). Befund 2026-11-08 am Bewohner (v3): Die 12er-Materialrampe
+   färbt die Tunika blaugrün, und auch die 44er-Projektpalette verliert Oliv- und Ledertöne; bis zur Entscheidung über
+   eine Erweiterung der Palette (Abschnitt 3, Offene Fragen im Vault) bleiben v3-Figuren roh, `reduce_colors` entfällt.
 6. Mit dem Trial erst ein Machbarkeitsnachweis: eine Graskachel (pixflux, 1) und eine Figur (v3, 2 + 0,1). Luke
    beurteilt Lesbarkeit und Winkel im Spiel bei ganzzahligem Zoom, dann kommt die Serie. 64-px-Übergangskacheln erst mit
    Tier 1.
@@ -225,8 +227,8 @@ Standardmodus, Pro Flash liefert immer 8.
 
 Free Trial: 40 schnelle Generierungen, danach 5 langsame je Tag (höchstens 20 gesammelt), keine Kreditkarte, Bilder bis
 200×200. Belegt ausgeschlossen: Map-Tools, Pro-Tilesets („not a trial“), Räume, laut Website auch Tiles Pro und Texture.
-Der MCP läuft im Trial (`get_balance` am 2026-11-08: trial, 40 Generierungen); ob Pro-Modi im Trial laufen, zeigt erst
-ein Testaufruf.
+Der MCP läuft im Trial (`get_balance` am 2026-11-08: trial, 40 Generierungen) und führt dort nur einen Job gleichzeitig
+aus (Tier 0, der zweite Aufruf bekommt 429); ob Pro-Modi im Trial laufen, zeigt erst ein Testaufruf.
 Tier 1 „Pixel Apprentice“ 12 USD/Monat mit 2.000 Generierungen (bis 320×320, Tilesets, Pro-Modi, Räume), Tier 2 „Pixel
 Artisan“ 24 USD mit 5.000, Tier 3 „Pixel Architect“ 50 USD mit 10.000; „Some tools use more than one generation per
 image.“ 64 px kostet bei Standardmodellen wie 16 px (1 Generierung). Bei Pro-Werkzeugen hängt es vom Tool ab: Pro-Figuren
@@ -254,13 +256,17 @@ palette: hex list of the material ramp (pro flash, pro tileset, tiles pro) | col
          (pixflux) | none for v3, then reduce_colors with palette_image
 description: "{subject}, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels,
 four to five tones on the main material, no gradients, no dithering on characters, hard transparent edges,
-{stocky figure about four heads tall | seamless floor tile}"
+{stocky figure about four heads tall | flat ground texture filling the whole square edge to edge, even coverage,
+no border, no vignette, no central object}"
 ```
 
 Beispiele:
 - Gras: `create_image_pixflux`, 64×64, `no_background` false, `outline` lineless, `color_image` = Rampe Gras und Erde
-  (`#314152 #3d734f #4ba747 #97da3f #38262d #775c55`), „short dry grass on dark soil with a few lighter blades and small
-  stones, seamless floor tile“. Nahtlos garantiert nur das Wang-Set; pixflux-Kacheln vorher im Raster prüfen.
+  (`#314152 #3d734f #4ba747 #97da3f #38262d #775c55`), `init_image` = flacher Platzhalter der Kachel mit
+  `init_image_strength` 120, „flat ground texture filling the whole square edge to edge, short dry grass on dark soil, a
+  few lighter blades and small stones, even coverage, no border, no vignette, no central object“. Grund (Test
+  2026-11-08): Mit „seamless floor tile“ zeichnete pixflux einen runden Erdfleck mit Grasecken, die Palette stimmte.
+  Nahtlos garantiert nur das Wang-Set; pixflux-Kacheln vorher 3×3 im Raster prüfen.
 - Baum (Phase 1, in der Kachel): `create_image_pixflux`, 64×64, `no_background` true, `outline` single color black
   outline, `color_image` = Krone und Stamm (`#314152 #3d734f #4ba747 #38262d #62232f #8f4029 #775c55 #0e0c0c`), „a
   gnarled dark pine, three-quarter top-down, crown top and front visible, short trunk at the bottom centre with no outline
@@ -293,7 +299,8 @@ Perfect Camera in `Level1`, Bildausschnitt von Luke abgenommen) und 3 (`Art/Pale
 3. **Palette.** Empfehlung: 37 Swatch-Farben plus die kühle Rampe aus dem Tileset (44). Alternativen: nur 37, oder
    Resurrect 64 übernehmen. Entscheidung vor der ersten Serie, weil Prompts und `palette_image` davon abhängen.
 4. **Blickwinkel.** Empfehlung `high top-down` für alles; das Machbarkeitsbild prüft, ob Gesichter lesbar bleiben.
-   Sonst `low top-down`, dann Kacheln nur im Pro-Modus.
+   Sonst `low top-down`, dann Kacheln nur im Pro-Modus. Geprüft am 2026-11-08 am Bewohner (v3, 64 px): Gesicht und
+   Haltung lesbar, der Winkel bleibt.
 5. **Umriss.** Empfehlung 1 px einfarbig dunkel überall; selektiver Umriss nur später für Dungeon-Sätze.
 6. **Übergang.** Empfehlung Option B (alte Texturen behalten, alte Figuren PPU/5 bei Skalierung 1). Alternativen: A
    (4-fach hochskalieren) oder das Dungeon-Set komplett ersetzen.
