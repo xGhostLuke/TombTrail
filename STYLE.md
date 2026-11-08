@@ -1,10 +1,10 @@
-# TombTrail – Grafikstil (Entwurf, Basis 64×64)
+# TombTrail – Grafikstil (Basis 64×64)
 
-> Stand 2026-11-08, Entwurf des Agenten. Basis ist Lukes Entscheidung vom 2026-11-08: Wechsel auf 64×64-Pixel-Kacheln,
+> Stand 2026-11-08, von Luke abgenommen. Basis ist Lukes Entscheidung vom 2026-11-08: Wechsel auf 64×64-Pixel-Kacheln,
 > weil PixelLab (pixellab.ai) 64 px nativ erzeugt. Gilt für alles, was neu entsteht; vor jedem Bild hier nachsehen,
-> Abweichungen hier eintragen statt im Bild. Die Entscheidungen stehen in Abschnitt 9, jede mit Empfehlung; seit dem
-> 2026-11-08 gelten die Empfehlungen als Arbeitsstand, bis Luke widerspricht (Annahme des Agenten, Abnahme durch Luke
-> offen). Belege zu PixelLab (Werkzeuge, Größen, Kosten) liegen im Vault unter `20 Wissen/PixelLab/`.
+> Abweichungen hier eintragen statt im Bild. Die Entscheidungen stehen in Abschnitt 9, jede mit Empfehlung; Luke hat am
+> 2026-11-08 die Empfehlungen bestätigt, sie gelten. Belege zu PixelLab (Werkzeuge, Größen, Kosten) liegen im Vault
+> unter `20 Wissen/PixelLab/`.
 
 ## 1. Richtung
 
@@ -272,9 +272,9 @@ Beispiele:
 
 ## 9. Entscheidungen (Luke entscheidet, Empfehlung steht jeweils zuerst)
 
-Arbeitsstand 2026-11-08 (Annahme des Agenten, Lukes Abnahme offen): Die Empfehlungen zu 1 bis 7, 9, 11 und 12 gelten,
-bis Luke widerspricht; 8 ist vertagt; 10 ist teils geklärt (der MCP läuft im Trial, 40 Generierungen, siehe dort).
-Umgesetzt: 1 (Pixel Perfect Camera in `Level1`, Bildausschnitt noch nicht von Luke abgenommen) und 3 (`Art/Palette.png`).
+Abgenommen am 2026-11-08 (Luke: „beim Style gelten deine Empfehlungen“): Die Empfehlungen zu 1 bis 7, 9, 11 und 12
+gelten; 8 ist vertagt; 10 ist teils geklärt (der MCP läuft im Trial, 40 Generierungen, siehe dort). Umgesetzt: 1 (Pixel
+Perfect Camera in `Level1`, Bildausschnitt von Luke abgenommen) und 3 (`Art/Palette.png`).
 
 1. **Kamera und Bildausschnitt.** Empfehlung: Pixel Perfect Camera (im URP 17.4 enthalten) auf die Hauptkamera, Assets
    PPU 64, Referenz 1280×720, Crop Frame None, Grid Snapping Pixel Snapping. Ergebnis: 1080p Zoom 1 mit 30×16,9
@@ -284,7 +284,10 @@ Umgesetzt: 1 (Pixel Perfect Camera in `Level1`, Bildausschnitt noch nicht von Lu
    skaliert, Pixel springen zwischen 1 und 2 Bildschirmpixeln, das sieht schlechter aus als heute. Danach Nebelradius 5
    und Gegner-Sichtweite 10 prüfen. Gesetzt am 2026-11-08 in `Level1`; die Komponente regelt seitdem die Orthographic
    Size, der alte Wert 6 gilt nur noch ohne sie. Bei 1080p ist der Sichtkreis des Nebels 11 Felder breit in einem Fenster
-   von 30×17 Feldern.
+   von 30×17 Feldern. Luke hat den Ausschnitt am 2026-11-08 abgenommen und würde sogar weiter rauszoomen. Grenze: Bei
+   1080p ist Zoom 1 die Untergrenze, darunter würden Pixel verschluckt; mehr Welt gäbe es nur mit kleineren Kacheln oder
+   auf 1440p, wenn die Referenz auf 1920×1080 steht (dann 40×22,5 Felder bei Zoom 1, 4K zeigt 30×17 bei Zoom 2, 1080p
+   bleibt gleich). Offen, bis Luke sagt, auf welcher Auflösung er spielt.
 2. **Figurenrahmen.** Empfehlung 64×64 für alle Figuren (nativ bei PixelLab, Animation im günstigsten Band, keine
    Sortierungsänderung). Alternative 64×96 für alle Humanoiden (6 Köpfe, Y-Sortierung nötig, Animationskosten unklar).
 3. **Palette.** Empfehlung: 37 Swatch-Farben plus die kühle Rampe aus dem Tileset (44). Alternativen: nur 37, oder
