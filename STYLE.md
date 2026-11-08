@@ -1,9 +1,10 @@
 # TombTrail – Grafikstil (Entwurf, Basis 64×64)
 
-> Stand 2026-11-08, Entwurf des Agenten, noch nicht abgenommen. Basis ist Lukes Entscheidung vom 2026-11-08: Wechsel auf
-> 64×64-Pixel-Kacheln, weil PixelLab (pixellab.ai) 64 px nativ erzeugt. Gilt für alles, was neu entsteht; vor jedem Bild
-> hier nachsehen, Abweichungen hier eintragen statt im Bild. Die offenen Entscheidungen stehen in Abschnitt 9, jede mit
-> Empfehlung. Belege zu PixelLab (Werkzeuge, Größen, Kosten) liegen im Vault unter `20 Wissen/PixelLab/`.
+> Stand 2026-11-08, Entwurf des Agenten. Basis ist Lukes Entscheidung vom 2026-11-08: Wechsel auf 64×64-Pixel-Kacheln,
+> weil PixelLab (pixellab.ai) 64 px nativ erzeugt. Gilt für alles, was neu entsteht; vor jedem Bild hier nachsehen,
+> Abweichungen hier eintragen statt im Bild. Die Entscheidungen stehen in Abschnitt 9, jede mit Empfehlung; seit dem
+> 2026-11-08 gelten die Empfehlungen als Arbeitsstand, bis Luke widerspricht (Annahme des Agenten, Abnahme durch Luke
+> offen). Belege zu PixelLab (Werkzeuge, Größen, Kosten) liegen im Vault unter `20 Wissen/PixelLab/`.
 
 ## 1. Richtung
 
@@ -65,9 +66,9 @@ gibt es erst, wenn die Spiellogik Vierfeld-Belegung kennt (Abschnitt 9).
 Grundlage ist die Swatch des Dungeon-Tilesets (`dungeontileset-extended-palette.png`, 37 Farben). Das Tileset selbst
 nutzt 70 Farben; 36 davon fehlen in der Swatch, darunter eine kühle Rampe für Stahl, Knochen und Untote, drei
 Swatch-Farben kommen im Tileset gar nicht vor. Verbindlich bis zur Entscheidung in Abschnitt 9: die 37 Swatch-Farben plus
-diese kühle Rampe, zusammen 44. Sie gehören als `Art/Palette.png` neben diese Datei (noch nicht angelegt). UI darf eigene
-Farben haben. Für PixelLab: Hex-Liste im Parameter `palette`, PNG als `color_image` (pixflux) oder `palette_image`
-(reduce_colors).
+diese kühle Rampe, zusammen 44. Sie liegen als `Art/Palette.png` (11×4 Pixel, einer je Farbe) neben dieser Datei, die
+Materialrampen für PixelLab in `Art/Ramps/` (`GrassSoil`, `Villager`, `BoneSteelRust`). UI darf eigene Farben haben. Für
+PixelLab: Hex-Liste im Parameter `palette`, PNG als `color_image` (pixflux) oder `palette_image` (reduce_colors).
 
 | Gruppe | Farben |
 |---|---|
@@ -268,7 +269,11 @@ Beispiele:
   nur Hinweis); danach `reduce_colors` mit `palette_image` Knochen, Stahl, Rost (`#fdf7ed #d3bfa9 #483b3a #314152
   #b6cbcf #2b2929 #3b3332 #775c55 #8f4029 #0e0c0c`), zusammen 2 + 0,1 Generierungen.
 
-## 9. Offen (Luke entscheidet, Empfehlung steht jeweils zuerst)
+## 9. Entscheidungen (Luke entscheidet, Empfehlung steht jeweils zuerst)
+
+Arbeitsstand 2026-11-08 (Annahme des Agenten, Lukes Abnahme offen): Die Empfehlungen zu 1 bis 7, 9, 11 und 12 gelten,
+bis Luke widerspricht; 8 ist vertagt; 10 ist offen, weil `get_balance` am 2026-11-08 „401: Invalid API token“ meldete.
+Umgesetzt: 1 (Pixel Perfect Camera in `Level1`, Bildausschnitt noch nicht von Luke abgenommen) und 3 (`Art/Palette.png`).
 
 1. **Kamera und Bildausschnitt.** Empfehlung: Pixel Perfect Camera (im URP 17.4 enthalten) auf die Hauptkamera, Assets
    PPU 64, Referenz 1280×720, Crop Frame None, Grid Snapping Pixel Snapping. Ergebnis: 1080p Zoom 1 mit 30×16,9
@@ -276,7 +281,9 @@ Beispiele:
    Alternativen: Referenz 960×540 (1080p Zoom 2, nur 15×8,4 Felder, kaum mehr als der Nebelradius 5), StretchFill mit
    RetroAA als Notlösung (1,5×, weich, verletzt Abschnitt 1 und 7). Ohne Änderung wird 64-px-Art bei 1080p 1,406×
    skaliert, Pixel springen zwischen 1 und 2 Bildschirmpixeln, das sieht schlechter aus als heute. Danach Nebelradius 5
-   und Gegner-Sichtweite 10 prüfen.
+   und Gegner-Sichtweite 10 prüfen. Gesetzt am 2026-11-08 in `Level1`; die Komponente regelt seitdem die Orthographic
+   Size, der alte Wert 6 gilt nur noch ohne sie. Bei 1080p ist der Sichtkreis des Nebels 11 Felder breit in einem Fenster
+   von 30×17 Feldern.
 2. **Figurenrahmen.** Empfehlung 64×64 für alle Figuren (nativ bei PixelLab, Animation im günstigsten Band, keine
    Sortierungsänderung). Alternative 64×96 für alle Humanoiden (6 Köpfe, Y-Sortierung nötig, Animationskosten unklar).
 3. **Palette.** Empfehlung: 37 Swatch-Farben plus die kühle Rampe aus dem Tileset (44). Alternativen: nur 37, oder
@@ -295,5 +302,7 @@ Beispiele:
    Python-Anleitungen. Vorher Legende und `MapSource` anlegen, dann ist der Kacheltausch ein Tausch in der Legende.
 10. **Trial prüfen, bevor geplant wird.** Läuft der MCP im Trial? Sind Standard-Tilesets 16/32 px im Trial nutzbar?
     Braucht der Trial einen Code aus dem FAQ-Video? Lehnt `create_character` v3 `palette` ab? Verfallen Generierungen?
+    Stand 2026-11-08: `claude mcp list` meldet Connected, `get_balance` antwortet „401: Invalid API token“; der Token
+    muss neu gesetzt werden, bevor etwas erzeugt wird.
 11. **Spieler-Sprite.** Empfehlung: eigene 64-px-Datei (PPU 64, Compression None) statt weiter aus dem Tileset-PNG.
 12. **Sprache dieser Datei.** Deutsch mit englischen Prompts (Empfehlung) oder ganz Englisch wie der Code.
