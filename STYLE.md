@@ -224,8 +224,9 @@ Standardmodus, Pro Flash liefert immer 8.
 ### 8.3 Kosten (Plan-Karten pixellab.ai, Stand 2026-11, ohne Gewähr)
 
 Free Trial: 40 schnelle Generierungen, danach 5 langsame je Tag (höchstens 20 gesammelt), keine Kreditkarte, Bilder bis
-200×200. Belegt ausgeschlossen: Map-Tools, Pro-Tilesets („not a trial“), Räume, laut Website auch Tiles Pro und Texture;
-ob der MCP und andere Pro-Modi im Trial laufen, ist nicht dokumentiert (`get_balance` und ein Testaufruf klären es).
+200×200. Belegt ausgeschlossen: Map-Tools, Pro-Tilesets („not a trial“), Räume, laut Website auch Tiles Pro und Texture.
+Der MCP läuft im Trial (`get_balance` am 2026-11-08: trial, 40 Generierungen); ob Pro-Modi im Trial laufen, zeigt erst
+ein Testaufruf.
 Tier 1 „Pixel Apprentice“ 12 USD/Monat mit 2.000 Generierungen (bis 320×320, Tilesets, Pro-Modi, Räume), Tier 2 „Pixel
 Artisan“ 24 USD mit 5.000, Tier 3 „Pixel Architect“ 50 USD mit 10.000; „Some tools use more than one generation per
 image.“ 64 px kostet bei Standardmodellen wie 16 px (1 Generierung). Bei Pro-Werkzeugen hängt es vom Tool ab: Pro-Figuren
@@ -272,7 +273,7 @@ Beispiele:
 ## 9. Entscheidungen (Luke entscheidet, Empfehlung steht jeweils zuerst)
 
 Arbeitsstand 2026-11-08 (Annahme des Agenten, Lukes Abnahme offen): Die Empfehlungen zu 1 bis 7, 9, 11 und 12 gelten,
-bis Luke widerspricht; 8 ist vertagt; 10 ist offen, weil `get_balance` am 2026-11-08 „401: Invalid API token“ meldete.
+bis Luke widerspricht; 8 ist vertagt; 10 ist teils geklärt (der MCP läuft im Trial, 40 Generierungen, siehe dort).
 Umgesetzt: 1 (Pixel Perfect Camera in `Level1`, Bildausschnitt noch nicht von Luke abgenommen) und 3 (`Art/Palette.png`).
 
 1. **Kamera und Bildausschnitt.** Empfehlung: Pixel Perfect Camera (im URP 17.4 enthalten) auf die Hauptkamera, Assets
@@ -302,7 +303,10 @@ Umgesetzt: 1 (Pixel Perfect Camera in `Level1`, Bildausschnitt noch nicht von Lu
    Python-Anleitungen. Vorher Legende und `MapSource` anlegen, dann ist der Kacheltausch ein Tausch in der Legende.
 10. **Trial prüfen, bevor geplant wird.** Läuft der MCP im Trial? Sind Standard-Tilesets 16/32 px im Trial nutzbar?
     Braucht der Trial einen Code aus dem FAQ-Video? Lehnt `create_character` v3 `palette` ab? Verfallen Generierungen?
-    Stand 2026-11-08: `claude mcp list` meldet Connected, `get_balance` antwortet „401: Invalid API token“; der Token
-    muss neu gesetzt werden, bevor etwas erzeugt wird.
+    Stand 2026-11-08 (neuer Chat, Token von pixellab.ai): `get_balance` meldet `subscription: trial`, 40 von 40
+    Generierungen übrig, 0 USD Guthaben, Tagesbonus 5 (greift erst, wenn die 40 aufgebraucht sind, füllt nachts auf
+    bis 20). Der MCP läuft also im Trial, ohne Code. `palette` und `max_colors` verlangen laut Werkzeugdoku bei
+    `create_character` den Pro-Modus, v3 lehnt sie ab, deshalb `reduce_colors` danach. Ob Tilesets im Trial laufen und
+    ob Generierungen verfallen, zeigt erst der jeweilige Aufruf.
 11. **Spieler-Sprite.** Empfehlung: eigene 64-px-Datei (PPU 64, Compression None) statt weiter aus dem Tileset-PNG.
 12. **Sprache dieser Datei.** Deutsch mit englischen Prompts (Empfehlung) oder ganz Englisch wie der Code.
