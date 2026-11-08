@@ -76,6 +76,13 @@ MonoBehaviour:
     obstacle: {fileID: 0}
     prefab: {fileID: 6156782252919724059, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
     ground: .
+  - symbol: B
+    label: Bat with ring
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 5814797611771549961, guid: a733d23f2461b7543afe2f4ea5e20a24, type: 3}
+    ground: .
   - symbol: s
     label: Skeleton
     kind: 2
