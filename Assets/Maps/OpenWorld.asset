@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f0c539723688dc4fb4f1e58a6e41704, type: 3}
+  m_Name: OpenWorld
+  m_EditorClassIdentifier: Assembly-CSharp::MapLegend
+  entries:
+  - symbol: .
+    label: Grass
+    kind: 0
+    floor: {fileID: 11400000, guid: 11c245defe638674a81ec6c456a60854, type: 2}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: ','
+    label: Path
+    kind: 0
+    floor: {fileID: 11400000, guid: 7f0d3e6affaf0a844845e48f5d643242, type: 2}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: _
+    label: Cave floor
+    kind: 0
+    floor: {fileID: 11400000, guid: 3ed3abf067c9ccb46bbe7ea178410e3c, type: 2}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: ~
+    label: Water
+    kind: 0
+    floor: {fileID: 0}
+    obstacle: {fileID: 11400000, guid: cc155481486b2aa4ba16cff273eb2525, type: 2}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: '#'
+    label: Rock
+    kind: 0
+    floor: {fileID: 0}
+    obstacle: {fileID: 11400000, guid: 086a68b1a5343a342a18c873d57523ea, type: 2}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: T
+    label: Tree
+    kind: 0
+    floor: {fileID: 11400000, guid: 11c245defe638674a81ec6c456a60854, type: 2}
+    obstacle: {fileID: 11400000, guid: 59a0820bbc27ec145a8d492d81582e8a, type: 2}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: =
+    label: House wall
+    kind: 0
+    floor: {fileID: 0}
+    obstacle: {fileID: 11400000, guid: fe74ef96c7b14ea428c7d02addc4e01f, type: 2}
+    prefab: {fileID: 0}
+    ground: .
+  - symbol: P
+    label: Player start
+    kind: 1
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: ','
+  - symbol: b
+    label: Bat
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 6156782252919724059, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
+    ground: .
+  - symbol: s
+    label: Skeleton
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 1302081364919687156, guid: 6be093826fb0b754ab806361541d5183, type: 3}
+    ground: _
+  - symbol: D
+    label: Training dummy
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 3974789935297179498, guid: 9295121ddfac80c4d9e014a406280679, type: 3}
+    ground: ','
+  - symbol: V
+    label: Villager
+    kind: 3
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: ','
+  - symbol: R
+    label: Traveler
+    kind: 3
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: .
