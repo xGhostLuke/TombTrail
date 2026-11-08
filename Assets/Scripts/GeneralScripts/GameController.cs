@@ -94,8 +94,9 @@ public class GameController : MonoBehaviour {
     /// Creates an empty Tile Array
     /// </summary>
     private void InitializeTilesArray() {
-        tilesArray = new Tiles[mapSizeX, mapSizeY];
-        for (int i = 0; i < mapSizeX; i++) {
+        // Index x runs one ahead of the tilemap column (the grid sits half a cell off), so the east edge lands on mapSizeX.
+        tilesArray = new Tiles[mapSizeX + 1, mapSizeY];
+        for (int i = 0; i <= mapSizeX; i++) {
             for (int j = 0; j < mapSizeY; j++) {
                 tilesArray[i, j] = new Tiles(TileValue.Empty);
             }
@@ -159,7 +160,7 @@ public class GameController : MonoBehaviour {
     /// <param name="y">y Cord</param>
     /// <returns>True if Tile exists, else False</returns>
     public bool IsValidTile(int x, int y) {
-        return x >= 0 && x < mapSizeX && y >= 0 && y < mapSizeY;
+        return x >= 0 && x <= mapSizeX && y >= 0 && y < mapSizeY;
     }
 
     /// <summary>
@@ -304,7 +305,6 @@ public class GameController : MonoBehaviour {
     private void GetObstaclesFromGrid() {
         mapSizeX = bounds.size.x;
         mapSizeY = bounds.size.y;
-        tilesArray = new Tiles[mapSizeX + 1, mapSizeY + 1];
         InitializeTilesArray();
         foreach (var pos in bounds.allPositionsWithin) {
             if (wallTilemap.HasTile(pos)) {
