@@ -13,6 +13,10 @@ public class DialogueAnswer {
     [Tooltip("Name of the node to continue with. Empty ends the conversation.")]
     public string next;
     public DialogueAction action;
+    [Tooltip("Name of the way out this answer chooses, e.g. \"office\". Empty: the answer chooses nothing.")]
+    public string outcome;
+    [Tooltip("Change of the hidden standing with the Office when this answer is chosen. 0: no change.")]
+    public int standing;
 }
 
 /// <summary>

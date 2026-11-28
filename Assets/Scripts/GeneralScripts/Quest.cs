@@ -29,6 +29,8 @@ public class Quest {
     [Tooltip("Deliver only: the villager who takes the parcel and pays the reward.")]
     public NpcController recipient;
     public int xpReward = 100;
+    [Tooltip("Marks the player gets on completing the quest. 0: none, as before.")]
+    [Min(0)] public int markReward;
     [Tooltip("Optional item the player gets on completing the quest. Empty: no item, as before.")]
     public ItemObject itemReward;
     public DialogueObject dialogue;
