@@ -38,6 +38,7 @@ public class GameController : MonoBehaviour {
     //windows
     public InfoTabsScript infoTab;
     public DialogueWindowScript dialogueWindow; // Optional: a scene without villagers needs none.
+    [SerializeField] private TradeWindowScript tradeWindow; // Optional: only a scene with a merchant has one.
 
     [SerializeField] private EntityInfoTabScript entityInfoTabScript;
     [SerializeField] private GameObject itemsOnTile;
@@ -217,11 +218,12 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// True while <paramref name="owner"/> is allowed to act. Always false after game over, during a conversation
-    /// and while the next scene loads.
+    /// True while <paramref name="owner"/> is allowed to act. Always false after game over, during a conversation,
+    /// while the trade window is open and while the next scene loads.
     /// </summary>
     public bool IsMyTurn(TurnOwner owner) {
-        bool inConversation = dialogueWindow != null && dialogueWindow.BlocksPlayer();
+        bool inConversation = ( dialogueWindow != null && dialogueWindow.BlocksPlayer() )
+            || ( tradeWindow != null && tradeWindow.BlocksPlayer() );
         return !isGameOver && !isLeavingScene && !inConversation && currentTurnOwner == owner;
     }
 
