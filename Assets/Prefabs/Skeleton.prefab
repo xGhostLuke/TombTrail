@@ -57,6 +57,10 @@ PrefabInstance:
       value: Skeleton
       objectReference: {fileID: 0}
     - target: {fileID: 6878817737937797848, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
+      propertyPath: maxHealth
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 6878817737937797848, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
       propertyPath: entityName
       value: Skeleton
       objectReference: {fileID: 0}
