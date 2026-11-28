@@ -111,6 +111,27 @@ MonoBehaviour:
     obstacle: {fileID: 0}
     prefab: {fileID: 0}
     ground: .
+  - symbol: W
+    label: Wenna
+    kind: 3
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: ','
+  - symbol: M
+    label: Bram
+    kind: 3
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: ','
+  - symbol: K
+    label: Tamsin
+    kind: 3
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: ','
   - symbol: '>'
     label: Stairs down to Dungeon1
     kind: 2
