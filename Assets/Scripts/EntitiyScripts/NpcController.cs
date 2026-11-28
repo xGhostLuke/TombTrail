@@ -123,7 +123,26 @@ public class NpcController : MonoBehaviour {
         SetState(finished, QuestState.Done);
         gameController.infoTab.StandardLogMessage("Quest completed for " + npcName + ".");
         player.AddXp(finished.xpReward);
+        GiveItemReward(finished);
         Show(finished, node);
+    }
+
+    /// <summary>
+    /// Hands over the item of a finished quest. A full pack leaves it on the player's tile,
+    /// like loot, from where it can be picked up once there is room.
+    /// </summary>
+    private void GiveItemReward(Quest finished) {
+        ItemObject reward = finished.itemReward;
+        if (reward == null) {
+            return;
+        }
+        if (gameController.playerController.GetInventory().TryAdd(reward)) {
+            gameController.infoTab.StandardLogMessage("You receive " + reward.name + " from " + npcName + ".");
+            return;
+        }
+        Vector2Int player = gameController.LocatePlayer();
+        gameController.AddItemToTile(player.x, player.y, reward);
+        gameController.infoTab.StandardLogMessage("No room for " + reward.name + " in your pack, " + npcName + " leaves it at your feet.");
     }
 
     private void Show(Quest shown, string node) {
