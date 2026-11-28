@@ -12,7 +12,16 @@ public class EnemyController : EntityController {
     [Tooltip("Legacy fallback: one random item from this list drops on death if no Loot Table is set.")]
     [SerializeField] private List<ItemObject> itemDrops = new List<ItemObject>();
 
+    [Tooltip("Dropped on top of the normal loot, but only while the story still needs it: the ledger decision is open, " +
+        "the run never took one and none is in the pack. Empty: nothing extra.")]
+    [SerializeField] private ItemObject ledgerDrop;
+
     [SerializeField] private int xpReward = 5;
+
+    [Header("Marks")]
+    [Tooltip("Marks the player finds on this enemy: a random number from Marks Min to Marks Max. 0 and 0: none.")]
+    [SerializeField, Min(0)] private int marksMin;
+    [SerializeField, Min(0)] private int marksMax;
 
     protected override void Awake() {
         base.Awake();
@@ -37,6 +46,7 @@ public class EnemyController : EntityController {
         base.Die();
         DropLootOnTile(x, y);
         playerController.AddXp(xpReward);
+        DropMarks();
         gameObject.SetActive(false);
     }
 
@@ -49,10 +59,51 @@ public class EnemyController : EntityController {
             return;
         }
 
+        // The guaranteed extra comes on top of the roll and never replaces it. It goes down first:
+        // the map shows the newest item of a tile, and that stays the rolled one (the blade).
+        ItemObject extra = GetGuaranteedDrop();
+        if (extra != null) {
+            gameController.AddItemToTile(_x, _y, extra);
+            infoTab.StandardLogMessage(entityName + " dropped " + extra.name + ".");
+        }
         foreach (ItemObject item in RollLoot()) {
             gameController.AddItemToTile(_x, _y, item);
             infoTab.StandardLogMessage(entityName + " dropped " + item.name + ".");
         }
+    }
+
+    /// <summary>
+    /// The item this enemy drops in addition to <see cref="RollLoot"/> right now, or null.
+    /// The ledger only falls while the run has no outcome, never took one before and carries none:
+    /// a second visit to a dungeon (it loads fresh every time) must not hand out a second ledger.
+    /// It counts as taken when the player picked it up, so a ledger left lying in the dungeon
+    /// (full pack, fled) comes again with the next kill instead of being lost.
+    /// </summary>
+    public ItemObject GetGuaranteedDrop() {
+        if (ledgerDrop == null) {
+            return null;
+        }
+        RunState run = GameSession.Run;
+        if (!string.IsNullOrEmpty(run.ledgerOutcome) || run.ledgerDropped
+            || playerController.GetInventory().Find(ledgerDrop) != null) {
+            return null;
+        }
+        return ledgerDrop;
+    }
+
+    /// <summary>
+    /// Gives the player the marks of this enemy (a random number from Marks Min to Marks Max) and logs them.
+    /// </summary>
+    private void DropMarks() {
+        if (marksMax <= 0) {
+            return;
+        }
+        int found = Random.Range(Mathf.Min(marksMin, marksMax), marksMax + 1);
+        if (found <= 0) {
+            return;
+        }
+        GameSession.Run.marks += found;
+        infoTab.StandardLogMessage("You find " + found + (found == 1 ? " mark" : " marks") + " on " + entityName + ".");
     }
 
     /// <summary>

@@ -143,10 +143,34 @@ public class PlayerController : EntityController {
             case WeoponObeject weapon:
                 EquipWeapon(entry, weapon);
                 break;
+            case QuestItemObject quest when quest.useDialogue != null && gameController.dialogueWindow != null:
+                UseQuestItem(quest);
+                break;
             default:
                 infoTab.StandardLogMessage("You cannot use " + entry.Item.name + ".");
                 break;
         }
+    }
+
+    /// <summary>
+    /// Opens the use dialogue of a quest item (the ledger: "burn it?"). An answer that chooses a way out
+    /// goes to <see cref="StoryOutcome.Resolve"/>, which also takes the item out of the pack.
+    /// Talking does not end the turn, like any conversation.
+    /// </summary>
+    private void UseQuestItem(QuestItemObject quest) {
+        if (gameController.dialogueWindow.BlocksPlayer()) {
+            return;
+        }
+        gameController.dialogueWindow.Open(quest.name == StoryOutcome.LedgerItemName ? "The Ledger" : quest.name,
+            quest.useDialogue, quest.useNode, answer => {
+                if (answer.action == DialogueAction.ResolveOutcome) {
+                    if (answer.outcome == StoryOutcome.BurnOutcome) {
+                        infoTab.StandardLogMessage(StoryOutcome.BurnLogLine);
+                    }
+                    StoryOutcome.Resolve(gameController, answer.outcome, answer.standing);
+                }
+                return answer.next;
+            });
     }
 
     private void DrinkPotion(InventoryEntry entry, HealingObject potion) {

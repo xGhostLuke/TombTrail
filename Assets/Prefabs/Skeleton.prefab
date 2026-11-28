@@ -64,6 +64,14 @@ PrefabInstance:
       propertyPath: entityName
       value: Skeleton
       objectReference: {fileID: 0}
+    - target: {fileID: 6878817737937797848, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
+      propertyPath: marksMin
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6878817737937797848, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
+      propertyPath: marksMax
+      value: 3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

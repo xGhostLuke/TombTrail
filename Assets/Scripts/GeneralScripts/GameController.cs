@@ -622,6 +622,13 @@ public class GameController : MonoBehaviour {
         Vector2Int playerPos = LocatePlayer();
         removeItemFromTile(playerPos.x, playerPos.y, item);
         infoTab.StandardLogMessage("You pick up " + item.name + ".");
+        if (!string.IsNullOrEmpty(item.description)) {
+            infoTab.StandardLogMessage(item.description);
+        }
+        // From now on the Tallyman does not hand out another ledger in this run, even if this one is dropped again.
+        if (item.name == StoryOutcome.LedgerItemName) {
+            GameSession.Run.ledgerDropped = true;
+        }
     }
 
     /// <summary>
