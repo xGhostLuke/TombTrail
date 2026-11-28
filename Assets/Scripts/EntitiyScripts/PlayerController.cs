@@ -18,6 +18,9 @@ public class PlayerController : EntityController {
         base.Awake();
         // Built in Awake because every Awake runs before any Start, so the window can subscribe in its Start.
         inventory = new Inventory(inventoryWidth, inventoryHeight);
+        // Also in Awake: values, weapon and pack have to be back before any Start reads them
+        // (hearts, inventory window). Without a copy in this run the scene values stay.
+        GameSession.TryRestorePlayer(this);
     }
 
     private void Start() {
@@ -124,6 +127,56 @@ public class PlayerController : EntityController {
         gameController.setPlayerWeopon(null);
         infoTab.StandardLogMessage("You put away " + weapon.name + ".");
         gameController.EndPlayerTurn();
+    }
+
+    /// <summary>
+    /// Copies the values that have to survive a scene change into a new <see cref="PlayerState"/>.
+    /// The copy is independent: changing the player afterwards does not change it.
+    /// </summary>
+    public PlayerState CaptureState() {
+        PlayerState state = new PlayerState {
+            health = health,
+            maxHealth = maxHealth,
+            level = level,
+            xp = xp,
+            xpToNextLevel = xpToNextLevel,
+            weapon = getEntityWeopon(),
+        };
+        foreach (InventoryEntry entry in inventory.Entries) {
+            state.pack.Add(new PackItemState {
+                item = entry.Item,
+                x = entry.X,
+                y = entry.Y,
+                rotated = entry.Rotated,
+                count = entry.Count,
+            });
+        }
+        return state;
+    }
+
+    /// <summary>
+    /// Takes over the values of a <see cref="PlayerState"/>: health, level, XP, weapon
+    /// (with its display) and the pack, every entry on its old cell.
+    /// </summary>
+    public void RestoreState(PlayerState state) {
+        // The cap first, so the health check below compares against the right value.
+        maxHealth = state.maxHealth;
+        health = state.health;
+        level = state.level;
+        xp = state.xp;
+        xpToNextLevel = state.xpToNextLevel;
+        // Over the GameController, because it also shows the weapon in the bottom left.
+        gameController.setPlayerWeopon(state.weapon);
+
+        inventory.Clear();
+        foreach (PackItemState saved in state.pack) {
+            // The pack has the same size as when it was copied, so this only fails on a bug.
+            // Loud on purpose: a silently lost item would be much harder to find.
+            if (!inventory.TryPlace(saved.item, saved.x, saved.y, saved.rotated, saved.count)) {
+                Debug.LogError("Could not restore " + (saved.item != null ? saved.item.name : "a missing item")
+                    + " at (" + saved.x + "," + saved.y + ") in the pack.", this);
+            }
+        }
     }
 
     public void AddXp(int amount) {

@@ -28,9 +28,11 @@ public class GameOverWindowScript : WindowController {
     }
 
     /// <summary>
-    /// Hook this up to a "Restart" button.
+    /// Hook this up to a "Restart" button. A restart is a new run, so the GameSession
+    /// data of the old run (quest progress, copied player) is thrown away first.
     /// </summary>
     public void RestartLevel() {
+        GameSession.Reset();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }
