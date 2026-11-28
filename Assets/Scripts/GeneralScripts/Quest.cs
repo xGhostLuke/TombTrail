@@ -6,7 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// A task of a villager, stored on the villager itself. The state lives in the
-/// scene instance, so a restart of the level resets it.
+/// scene instance and is mirrored into the GameSession under the quest's id, so it
+/// survives reloading the scene; a restart of the level starts a new run and resets it.
 /// </summary>
 [Serializable]
 public class Quest {
@@ -18,6 +19,9 @@ public class Quest {
     public const string DeliveredNode = "delivered";
     public const string AfterNode = "after";
 
+    [Tooltip("Stable name of the quest, e.g. \"ring\". The GameSession keeps the progress under it. "
+        + "Never derive it from object names and do not rename it in a running game.")]
+    public string id;
     public QuestKind kind = QuestKind.Fetch;
     public QuestState state = QuestState.Open;
     [Tooltip("Fetch: what the player has to bring. Deliver: the parcel handed over on accepting.")]

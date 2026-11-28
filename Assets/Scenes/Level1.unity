@@ -8548,6 +8548,7 @@ MonoBehaviour:
   y: 4
   npcName: Villager
   quest:
+    id: ring
     kind: 0
     state: 0
     requestedItem: {fileID: 11400000, guid: b1ec0d85cbeda7b4e8a59409e2fe588c, type: 2}
@@ -8604,6 +8605,7 @@ MonoBehaviour:
   y: 12
   npcName: Traveler
   quest:
+    id: parcel
     kind: 1
     state: 0
     requestedItem: {fileID: 11400000, guid: a2b47592efb9bc245bfcaab9173f5206, type: 2}

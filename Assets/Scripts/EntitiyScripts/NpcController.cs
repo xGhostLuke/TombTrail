@@ -16,6 +16,11 @@ public class NpcController : MonoBehaviour {
     private void Start() {
         gameController.SetTile(x, y, TileValue.Npc);
         transform.position = gameController.TileToWorldCoordinate(x, y);
+        // Progress made earlier in this run (e.g. before the scene was loaded again) wins over
+        // the scene value. Without a record the quest keeps its scene state, as before.
+        if (GameSession.Run.TryGetQuestState(quest.id, out QuestState saved)) {
+            quest.state = saved;
+        }
     }
 
     private void Update() {
@@ -35,6 +40,27 @@ public class NpcController : MonoBehaviour {
         foreach (string node in quest.RequiredNodes()) {
             if (quest.dialogue.FindNode(node) == null) {
                 Debug.LogError(name + ": dialogue " + quest.dialogue.name + " has no node '" + node + "'.", this);
+            }
+        }
+        ValidateQuestId();
+    }
+
+    /// <summary>
+    /// The GameSession finds a quest only by its id: an empty id loses the progress on a
+    /// scene change, a doubled id would mix two quests up.
+    /// </summary>
+    private void ValidateQuestId() {
+        if (string.IsNullOrEmpty(quest.id)) {
+            Debug.LogWarning(name + ": the quest has no id, its progress will not survive a scene change.", this);
+            return;
+        }
+        // Only villagers of the same scene: a prefab asset or a second open scene is no conflict.
+        if (!gameObject.scene.IsValid()) {
+            return;
+        }
+        foreach (NpcController other in FindObjectsByType<NpcController>()) {
+            if (other != this && other.gameObject.scene == gameObject.scene && other.quest.id == quest.id) {
+                Debug.LogError(name + ": quest id '" + quest.id + "' is also used by " + other.name + ".", this);
             }
         }
     }
@@ -94,7 +120,7 @@ public class NpcController : MonoBehaviour {
     private void Complete(Quest finished, string node) {
         PlayerController player = gameController.playerController;
         player.GetInventory().RemoveOne(Carried(finished));
-        finished.state = QuestState.Done;
+        SetState(finished, QuestState.Done);
         gameController.infoTab.StandardLogMessage("Quest completed for " + npcName + ".");
         player.AddXp(finished.xpReward);
         Show(finished, node);
@@ -120,8 +146,17 @@ public class NpcController : MonoBehaviour {
         if (accepted.kind == QuestKind.Deliver && !gameController.playerController.GetInventory().TryAdd(accepted.requestedItem)) {
             return false;
         }
-        accepted.state = QuestState.Accepted;
+        SetState(accepted, QuestState.Accepted);
         gameController.infoTab.StandardLogMessage("Quest accepted from " + npcName + ".");
         return true;
+    }
+
+    /// <summary>
+    /// Changes the state of a quest and writes it into the GameSession, so a reloaded
+    /// scene (and in a later step another scene) knows the progress.
+    /// </summary>
+    private static void SetState(Quest changed, QuestState state) {
+        changed.state = state;
+        GameSession.Run.SetQuestState(changed.id, state);
     }
 }
