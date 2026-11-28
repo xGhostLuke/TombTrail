@@ -102,7 +102,7 @@ public class NpcController : MonoBehaviour {
     /// A dropped parcel does not count, the player has to pick it up again.
     /// </summary>
     private Quest FindDeliveryForMe() {
-        foreach (NpcController npc in FindObjectsByType<NpcController>(FindObjectsSortMode.None)) {
+        foreach (NpcController npc in FindObjectsByType<NpcController>()) {
             Quest other = npc.quest;
             if (other.kind == QuestKind.Deliver && other.recipient == this
                 && other.state == QuestState.Accepted && Carried(other) != null) {
