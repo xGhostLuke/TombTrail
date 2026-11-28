@@ -15,7 +15,7 @@ MonoBehaviour:
   nodes:
   - name: offer
     text: My leg is hurt and I will not make it back. Will you take this parcel to
-      the villager in the first room?
+      the villager in the village square?
     answers:
     - text: I'll take it.
       next: accepted
@@ -33,7 +33,7 @@ MonoBehaviour:
     text: You have no room for the parcel. Make some space and come back.
     answers: []
   - name: reminder
-    text: Please bring the parcel to the villager in the first room.
+    text: Please bring the parcel to the villager in the village square.
     answers: []
   - name: delivered
     text: A parcel from the traveler? At last! Take this for your trouble.
