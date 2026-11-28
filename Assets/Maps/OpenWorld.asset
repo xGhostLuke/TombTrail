@@ -111,6 +111,41 @@ MonoBehaviour:
     obstacle: {fileID: 0}
     prefab: {fileID: 0}
     ground: .
+  - symbol: '>'
+    label: Stairs down to Dungeon1
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 5604359616327875455, guid: d7f870a094d39b44e888d6174c001dda, type: 3}
+    ground: _
+  - symbol: <
+    label: Stairs up to OpenWorld
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 4617367983746862597, guid: ca918bcd1887dde43854e8b00e3381f7, type: 3}
+    ground: _
+  - symbol: '@'
+    label: Player start in a cave
+    kind: 1
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 0}
+    ground: _
+  - symbol: c
+    label: Bat in a cave
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 6156782252919724059, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
+    ground: _
+  - symbol: G
+    label: Crypt guardian
+    kind: 2
+    floor: {fileID: 0}
+    obstacle: {fileID: 0}
+    prefab: {fileID: 5779651425803376406, guid: 8e388ad40297ab146a49a174a8e5ff93, type: 3}
+    ground: _
   wangSets:
   - lower: ','
     upper: .
