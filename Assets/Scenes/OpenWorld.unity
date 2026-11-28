@@ -34011,7 +34011,7 @@ MonoBehaviour:
     recipient: {fileID: 0}
     xpReward: 100
     itemReward: {fileID: 11400000, guid: f5f95f79f675d2f42a24a1dddc3af100, type: 2}
-    dialogue: {fileID: 11400000, guid: 5a031c7be1ccee942aeda43b4940ece0, type: 2}
+    dialogue: {fileID: 11400000, guid: 7c91a25d81ba42168576ffa08c7b3759, type: 2}
 --- !u!4 &1161268596
 Transform:
   m_ObjectHideFlags: 0
