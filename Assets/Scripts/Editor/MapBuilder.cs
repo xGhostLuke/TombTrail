@@ -17,6 +17,9 @@ using UnityEngine.Tilemaps;
 /// Row 0 of the text is the north edge. Tile indices follow the rest of the game: y counts down from the north edge
 /// and x is the column plus one, because the grid sits half a cell to the right of the world origin (GameController
 /// stores the obstacle of column c at index c + 1 for the same reason).
+///
+/// Notes (villagers) move the scene object of the same name onto their tile. Legends with Wang sets get soft borders
+/// between terrains on two display tilemaps (WangDualGrid); Floor and Obstacles keep their plain tiles for the game.
 /// </summary>
 public static class MapBuilder {
     public const string SpawnRootName = "MapSpawns";
@@ -25,10 +28,18 @@ public static class MapBuilder {
     public class Report {
         public int width, height, spawns;
         public List<string> notes = new List<string>();
+        // Scene objects moved onto the tile of their note, for example "Villager (16,22)".
+        public List<string> moved = new List<string>();
+        // Notes without exactly one scene object of that name.
+        public List<string> missing = new List<string>();
+        public WangDualGrid.Stats wang;
 
         public override string ToString() {
             string text = width + "x" + height + ", " + spawns + " spawns";
-            return notes.Count == 0 ? text : text + ", notes: " + string.Join(", ", notes);
+            if (notes.Count > 0) text += ", notes: " + string.Join(", ", notes);
+            if (missing.Count > 0) text += ", not in the scene: " + string.Join(", ", missing);
+            if (wang != null) text += ", " + wang;
+            return text;
         }
     }
 
@@ -61,6 +72,10 @@ public static class MapBuilder {
 
         var report = new Report { width = width, height = height };
         Vector2Int? playerStart = null;
+        var noteTiles = new List<KeyValuePair<string, Vector2Int>>();
+        bool wang = source.legend.wangSets.Count > 0;
+        var viewTerrain = new char[width, height];
+        var viewObstacles = new TileBase[width, height];
         for (int row = 0; row < height; row++) {
             for (int col = 0; col < width; col++) {
                 char symbol = rows[row][col];
@@ -76,6 +91,12 @@ public static class MapBuilder {
                 var cell = new Vector3Int(col, height - 1 - row, 0);
                 if (terrain.floor != null) floor.SetTile(cell, terrain.floor);
                 if (terrain.obstacle != null) obstacles.SetTile(cell, terrain.obstacle);
+                if (wang) {
+                    char shown = WangDualGrid.ViewTerrain(source.legend, terrain);
+                    viewTerrain[col, cell.y] = shown;
+                    // An obstacle the sets don't draw (tree, house wall) goes on top of the terrain view again.
+                    if (shown != WangDualGrid.NoTerrain && shown != terrain.symbol[0]) viewObstacles[col, cell.y] = terrain.obstacle;
+                }
 
                 var index = new Vector2Int(col + 1, row);
                 switch (entry.kind) {
@@ -92,6 +113,7 @@ public static class MapBuilder {
                         break;
                     case MapSymbolKind.Note:
                         report.notes.Add(entry.label + " " + Coordinates(index));
+                        noteTiles.Add(new KeyValuePair<string, Vector2Int>(entry.label, index));
                         break;
                 }
             }
@@ -100,7 +122,11 @@ public static class MapBuilder {
 
         floor.CompressBounds();
         obstacles.CompressBounds();
+        if (wang) report.wang = WangDualGrid.Paint(source.legend, obstacles, viewTerrain, viewObstacles);
         MoveEntity(player, playerStart.Value, height);
+        foreach (KeyValuePair<string, Vector2Int> note in noteTiles) {
+            MoveNamedObject(source, spawnRoot, note.Key, note.Value, height, report);
+        }
         Camera camera = Camera.main;
         if (camera != null) {
             // Start on the player instead of flying there.
@@ -158,6 +184,34 @@ public static class MapBuilder {
             UnityEngine.Object.DestroyImmediate(root.GetChild(i).gameObject);
         }
         return root;
+    }
+
+    /// <summary>
+    /// Notes mark things placed by hand in the scene (villagers). The scene object named like the note's label moves
+    /// onto the note's tile, so moving V or R in the text moves the villager on the next build. A missing object is
+    /// only a warning: the map still builds.
+    /// </summary>
+    private static void MoveNamedObject(MapSource source, Transform spawnRoot, string label, Vector2Int index, int height, Report report) {
+        string note = label + " " + Coordinates(index);
+        List<GameObject> found = source.gameObject.scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Where(t => t.name == label && !t.IsChildOf(spawnRoot))
+            .Select(t => t.gameObject)
+            .ToList();
+        if (found.Count != 1) {
+            report.missing.Add(note);
+            string problem = found.Count == 0 ? "the scene has no object named '" + label + "'" : "the scene has " + found.Count + " objects named '" + label + "'";
+            Debug.LogWarning("[MapBuilder] Note " + note + ": " + problem + ", nothing moved.", source);
+            return;
+        }
+        try {
+            MoveEntity(found[0], index, height);
+        } catch (InvalidOperationException e) {
+            report.missing.Add(note);
+            Debug.LogWarning("[MapBuilder] Note " + note + ": " + e.Message + " Nothing moved.", found[0]);
+            return;
+        }
+        report.moved.Add(note);
     }
 
     /// <summary>
