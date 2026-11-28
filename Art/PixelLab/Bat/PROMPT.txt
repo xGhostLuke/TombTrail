@@ -1,0 +1,5 @@
+Tool: create_image_pixflux, PixelLab MCP, 2026-11-28, Lauf O-2026-11-28-a S9
+Job id: cbfea6dc-cc3a-4326-abe4-ad56ba8d6407, asset_id 977644d0-b6d7-5a77-b4c3-b34189ef7292
+width 32, height 32, no_background true, direction south; view/outline/shading/detail/seed not set; no reduce_colors, no color_image
+Prompt: a large grey cave bat seen from above with wings spread, small red eyes, centred in the square, baked contact shadow, dark fantasy dungeon crawler, cool desaturated greys, crisp pixels, 1 px dark outline, hard transparent edges
+Cost: 1 generation. Used file: bat.png

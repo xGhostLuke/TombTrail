@@ -1,0 +1,5 @@
+Tool: create_character (mode v3), PixelLab MCP, 2026-11-28, Lauf O-2026-11-28-a S9
+Character id: 53301168-f20c-4b1f-910c-a1f161928c3d
+size 32, view high top-down, n_directions 8, outline single color black outline, detail medium detail (default), no reduce_colors, no palette
+Prompt: a weary traveler in a dark blue hooded cloak, bandaged left leg, leaning slightly on a walking stick, stocky figure about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges
+Cost: 2 generations. Used sprite: rotations/south.png

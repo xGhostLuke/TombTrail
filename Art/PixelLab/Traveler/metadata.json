@@ -1,0 +1,36 @@
+{
+  "group_id": "5fe5519b-21e9-492c-8d1d-4865c0fba625",
+  "states": [
+    {
+      "character": {
+        "id": "53301168-f20c-4b1f-910c-a1f161928c3d",
+        "name": "Idle",
+        "prompt": "a weary traveler in a dark blue hooded cloak, bandaged left leg, leaning slightly on a walking stick, stocky figure about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "high top-down",
+        "created_at": "2026-11-28T05:15:24.907799+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-28T05:17:08.541073"
+}

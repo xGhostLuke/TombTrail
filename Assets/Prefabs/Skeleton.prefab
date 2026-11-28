@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: 5382256212138041743, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 8959596300237409213, guid: bf3920dc413febf46b176be6050c4d3b, type: 3}
+      objectReference: {fileID: 21300000, guid: ae8be6b8486c47d79ca8aa5366c642e0, type: 3}
     - target: {fileID: 6156782252919724059, guid: 2baf2a08a9de4ed4098e975c0aca6630, type: 3}
       propertyPath: m_Name
       value: Skeleton
