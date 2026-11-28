@@ -28,9 +28,16 @@ public class GameOverWindowScript : WindowController {
     }
 
     /// <summary>
-    /// Hook this up to a "Restart" button.
+    /// Hook this up to a "Restart" button. A restart is a new run: the GameSession data of the
+    /// old run (quest progress, copied player) is thrown away, and the run begins again in the
+    /// scene it started in (death in the dungeon: back to the village, not into the dungeon).
     /// </summary>
     public void RestartLevel() {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        string startScene = GameSession.Run.startScene;
+        GameSession.Reset();
+        if (string.IsNullOrEmpty(startScene)) {
+            startScene = SceneManager.GetActiveScene().name;
+        }
+        SceneManager.LoadScene(startScene);
     }
 }

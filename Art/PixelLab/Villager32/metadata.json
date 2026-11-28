@@ -1,0 +1,36 @@
+{
+  "group_id": "793c03cb-23e7-48b9-901a-36a27f2f69d2",
+  "states": [
+    {
+      "character": {
+        "id": "eac77920-36cb-4ecf-8c66-a5f7de8c385e",
+        "name": "Idle",
+        "prompt": "a humble medieval villager, weathered face, short dark hair, simple green tunic, brown trousers, worn boots, stocky figure about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "high top-down",
+        "created_at": "2026-11-08T21:01:57.696584+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-08T21:05:41.046027"
+}

@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using Scripts;
 
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
@@ -23,6 +25,8 @@ public class GameController : MonoBehaviour {
     private TurnOwner currentTurnOwner;
     private int roundNumber;
     private bool isGameOver;
+    private bool isLeavingScene;
+    private SceneExit[] sceneExits = new SceneExit[0];
     private GameOverWindowScript gameOverWindow;
     private Tilemap wallTilemap;
     private BoundsInt bounds;
@@ -33,12 +37,16 @@ public class GameController : MonoBehaviour {
 
     //windows
     public InfoTabsScript infoTab;
+    public DialogueWindowScript dialogueWindow; // Optional: a scene without villagers needs none.
 
     [SerializeField] private EntityInfoTabScript entityInfoTabScript;
     [SerializeField] private GameObject itemsOnTile;
     private List<ItemObject> currentItemList = new List<ItemObject>();
+    [SerializeField] private float groundItemSize = 0.7f;
+    private readonly Dictionary<Vector2Int, SpriteRenderer> groundItems = new Dictionary<Vector2Int, SpriteRenderer>();
     [SerializeField] private GameObject itemListElement;
     private GameObject currentPlayerWeoponDisplay;
+    private Color emptyWeaponDisplayColor;
 
     private void Awake() {  // <=== Awake gets called before start()
         mainCam = Camera.main;
@@ -50,6 +58,7 @@ public class GameController : MonoBehaviour {
         playerController = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerController>();
         itemsOnTile = GameObject.FindGameObjectWithTag("ItemsOnTile");
         currentPlayerWeoponDisplay = GameObject.FindGameObjectWithTag("CurrentPlayerWeoponDisplay");
+        emptyWeaponDisplayColor = currentPlayerWeoponDisplay.GetComponent<Image>().color;
 
         // Optional: a window tagged "GameOverWindow". Without it the game still ends, just without UI.
         GameObject gameOverObject = GameObject.FindGameObjectWithTag("GameOverWindow");
@@ -59,6 +68,11 @@ public class GameController : MonoBehaviour {
 
         infoTab = GetComponent<InfoTabsScript>();
 
+        // The first scene of a run is where a restart after Game Over begins again (GameOverWindowScript).
+        // The GameController wakes up first in every scene (execution order -20).
+        if (string.IsNullOrEmpty(GameSession.Run.startScene)) {
+            GameSession.Run.startScene = gameObject.scene.name;
+        }
     }
 
     private void Start() {
@@ -70,12 +84,13 @@ public class GameController : MonoBehaviour {
         isGameOver = false;
         GetObstaclesFromGrid();
         PrintTilesArray();
+        sceneExits = FindObjectsByType<SceneExit>();
 
     }
 
     private void Update() {
         PlayerAttack();
-        if (Mouse.current.rightButton.wasPressedThisFrame) {
+        if (Mouse.current.rightButton.wasPressedThisFrame && !IsPointerOverUi()) {
             entityInfoTabScript.SetActive(true);
             GetEntityInfo();
         }
@@ -88,8 +103,9 @@ public class GameController : MonoBehaviour {
     /// Creates an empty Tile Array
     /// </summary>
     private void InitializeTilesArray() {
-        tilesArray = new Tiles[mapSizeX, mapSizeY];
-        for (int i = 0; i < mapSizeX; i++) {
+        // Index x runs one ahead of the tilemap column (the grid sits half a cell off), so the east edge lands on mapSizeX.
+        tilesArray = new Tiles[mapSizeX + 1, mapSizeY];
+        for (int i = 0; i <= mapSizeX; i++) {
             for (int j = 0; j < mapSizeY; j++) {
                 tilesArray[i, j] = new Tiles(TileValue.Empty);
             }
@@ -153,7 +169,7 @@ public class GameController : MonoBehaviour {
     /// <param name="y">y Cord</param>
     /// <returns>True if Tile exists, else False</returns>
     public bool IsValidTile(int x, int y) {
-        return x >= 0 && x < mapSizeX && y >= 0 && y < mapSizeY;
+        return x >= 0 && x <= mapSizeX && y >= 0 && y < mapSizeY;
     }
 
     /// <summary>
@@ -201,10 +217,12 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// True while <paramref name="owner"/> is allowed to act. Always false after game over.
+    /// True while <paramref name="owner"/> is allowed to act. Always false after game over, during a conversation
+    /// and while the next scene loads.
     /// </summary>
     public bool IsMyTurn(TurnOwner owner) {
-        return !isGameOver && currentTurnOwner == owner;
+        bool inConversation = dialogueWindow != null && dialogueWindow.BlocksPlayer();
+        return !isGameOver && !isLeavingScene && !inConversation && currentTurnOwner == owner;
     }
 
     public TurnOwner GetCurrentTurnOwner() {
@@ -227,11 +245,16 @@ public class GameController : MonoBehaviour {
     /// Called by the player's Move/Attack. Enemies never call this.
     /// </summary>
     public void EndPlayerTurn() {
-        if (isGameOver || currentTurnOwner != TurnOwner.Player) {
+        if (isGameOver || isLeavingScene || currentTurnOwner != TurnOwner.Player) {
             return;
         }
 
         Vector2Int playerPos = LocatePlayer();
+        // A move onto stairs leaves the scene instead of letting the enemies react.
+        SceneExit exit = ExitAt(playerPos);
+        if (exit != null && TryLeaveScene(exit)) {
+            return;
+        }
         ReloadItemOnTileList(playerPos.x, playerPos.y);
 
         currentTurnOwner = TurnOwner.Enemies;
@@ -270,6 +293,46 @@ public class GameController : MonoBehaviour {
         }
     }
 
+    private SceneExit ExitAt(Vector2Int tile) {
+        foreach (SceneExit exit in sceneExits) {
+            if (exit.GetXY() == tile) {
+                return exit;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Copies the player into the GameSession and loads the exit's target scene, where the player
+    /// arrives next to the target exit (PlayerController.Awake). No input counts until then.
+    /// </summary>
+    /// <returns>False if the target scene is not in the build settings: the turn goes on as usual</returns>
+    private bool TryLeaveScene(SceneExit exit) {
+        string target = exit.GetTargetScene();
+        if (!Application.CanStreamedLevelBeLoaded(target)) {
+            Debug.LogError(exit.name + ": scene '" + target + "' is not in the build settings.", exit);
+            return false;
+        }
+        isLeavingScene = true;
+        GameSession.SavePlayer(playerController);
+        GameSession.Run.arrivalExitId = exit.GetTargetExitId();
+        PlayerState saved = GameSession.Run.player;
+        Debug.Log("[GameSession] " + gameObject.scene.name + " -> " + target + " (exit " + exit.GetExitId() + " to "
+            + exit.GetTargetExitId() + "), level " + saved.level + ", health " + saved.health + ", " + saved.pack.Count + " pack entries");
+        // Loads at the end of this frame and destroys every object of this scene; only the copy above stays.
+        SceneManager.LoadScene(target);
+        return true;
+    }
+
+    /// <summary>
+    /// True if the Obstacles tilemap has a tile on tile index (x, y). Reads the tilemap itself, so it works
+    /// already in Awake, before the tile array exists (same mapping as GetObstaclesFromGrid).
+    /// </summary>
+    public bool HasObstacleOnGrid(int x, int y) {
+        BoundsInt grid = wallTilemap.cellBounds;
+        return wallTilemap.HasTile(new Vector3Int(x - 1 + grid.xMin, grid.size.y - 1 - y + grid.yMin, 0));
+    }
+
     private void ResetHasMovedThisTurn() {
         foreach (GameObject entity in enemyList) {
             entity.GetComponent<EntityController>().SetHasMovedThisTurn(false);
@@ -297,7 +360,6 @@ public class GameController : MonoBehaviour {
     private void GetObstaclesFromGrid() {
         mapSizeX = bounds.size.x;
         mapSizeY = bounds.size.y;
-        tilesArray = new Tiles[mapSizeX + 1, mapSizeY + 1];
         InitializeTilesArray();
         foreach (var pos in bounds.allPositionsWithin) {
             if (wallTilemap.HasTile(pos)) {
@@ -315,7 +377,7 @@ public class GameController : MonoBehaviour {
 
     private void PlayerAttack() { //This is here for now, should be in the PlayerController tho. Update idk maybe this should stay here
         int attackDistance = 1;
-        if (!IsMyTurn(TurnOwner.Player) || !Mouse.current.leftButton.wasPressedThisFrame) {
+        if (!IsMyTurn(TurnOwner.Player) || !Mouse.current.leftButton.wasPressedThisFrame || IsPointerOverUi()) {
             return;
         }
         Vector2Int hovered = GetTileHoveredByMouse();
@@ -486,11 +548,12 @@ public class GameController : MonoBehaviour {
     /// <summary>
     /// Sets the player Weopon and load shows the current weopon sprite in the bottom left
     /// </summary>
-    /// <param name="weopon">Weopon to set as the playerWeopon</param>
+    /// <param name="weopon">Weopon to set as the playerWeopon, null for empty hands</param>
     public void setPlayerWeopon(WeoponObeject weopon) {
         playerController.setPlayerWeopon(weopon);
-        currentPlayerWeoponDisplay.GetComponent<Image>().color = Color.white;
-        currentPlayerWeoponDisplay.GetComponent<Image>().sprite = weopon.ItemSprite;
+        Image display = currentPlayerWeoponDisplay.GetComponent<Image>();
+        display.color = weopon != null ? Color.white : emptyWeaponDisplayColor;
+        display.sprite = weopon != null ? weopon.ItemSprite : null;
     }
 
     /// <summary>
@@ -502,14 +565,83 @@ public class GameController : MonoBehaviour {
     public void removeItemFromTile(int xPos, int yPos, ItemObject item) {
         GetTile(xPos, yPos).RemoveItemFromList(item);
         ReloadItemListElements();
+        RefreshGroundItem(xPos, yPos);
     }
 
     /// <summary>
-    /// Method to adjust the curent Player Health over the GameController object
+    /// Puts an item on a tile and shows it on the map
     /// </summary>
-    /// <param name="adjust">int value to adjust</param>
-    public void AdjustPlayerHealth(int adjust) {
-        playerController.AdjustHealth(adjust);
-        Debug.Log("Increased Playerhealth by: " + adjust);
+    /// <param name="xPos">xPos of the tile</param>
+    /// <param name="yPos">yPos of the tile</param>
+    /// <param name="item">item to add</param>
+    public void AddItemToTile(int xPos, int yPos, ItemObject item) {
+        GetTile(xPos, yPos).addItemToItemList(item);
+        RefreshGroundItem(xPos, yPos);
+    }
+
+    /// <summary>
+    /// Shows the newest item of a tile on the map. One sprite per tile is enough,
+    /// the item list names the rest once the player stands there.
+    /// </summary>
+    private void RefreshGroundItem(int xPos, int yPos) {
+        Vector2Int tile = new Vector2Int(xPos, yPos);
+        if (groundItems.TryGetValue(tile, out SpriteRenderer oldMarker)) {
+            Destroy(oldMarker.gameObject);
+            groundItems.Remove(tile);
+        }
+        List<ItemObject> items = GetTile(xPos, yPos).getItemList();
+        if (items.Count > 0) {
+            groundItems[tile] = CreateGroundItem(tile, items[items.Count - 1]);
+        }
+    }
+
+    private SpriteRenderer CreateGroundItem(Vector2Int tile, ItemObject item) {
+        SpriteRenderer playerSprite = playerController.GetComponentInChildren<SpriteRenderer>();
+        SpriteRenderer marker = new GameObject("GroundItem").AddComponent<SpriteRenderer>();
+        marker.sprite = item.ItemSprite;
+        marker.sharedMaterial = playerSprite.sharedMaterial;
+        // On the entities' layer, so the fog hides it, but one step below so entities stand on top.
+        marker.sortingLayerID = playerSprite.sortingLayerID;
+        marker.sortingOrder = playerSprite.sortingOrder - 1;
+        marker.transform.position = TileToWorldCoordinate(tile.x, tile.y);
+        // Item sprites differ in size and pixels per unit, so each one gets fitted to the tile.
+        Vector3 size = item.ItemSprite.bounds.size;
+        marker.transform.localScale = Vector3.one * ( groundItemSize / Mathf.Max(size.x, size.y) );
+        return marker;
+    }
+
+    /// <summary>
+    /// Moves an item from the player's tile into the pack. A full pack leaves it on the tile.
+    /// </summary>
+    /// <param name="item">item lying on the player's tile</param>
+    public void PickUpItem(ItemObject item) {
+        if (!playerController.GetInventory().TryAdd(item)) {
+            infoTab.StandardLogMessage("No room for " + item.name + " in your pack.");
+            return;
+        }
+        Vector2Int playerPos = LocatePlayer();
+        removeItemFromTile(playerPos.x, playerPos.y, item);
+        infoTab.StandardLogMessage("You pick up " + item.name + ".");
+    }
+
+    /// <summary>
+    /// Moves an item from the pack onto the player's tile, from where it can be picked up again.
+    /// </summary>
+    /// <param name="entry">entry of the player's pack</param>
+    public void DropItem(InventoryEntry entry) {
+        if (isGameOver || !playerController.GetInventory().RemoveOne(entry)) {
+            return;
+        }
+        Vector2Int playerPos = LocatePlayer();
+        AddItemToTile(playerPos.x, playerPos.y, entry.Item);
+        ReloadItemOnTileList(playerPos.x, playerPos.y);
+        infoTab.StandardLogMessage("You drop " + entry.Item.name + ".");
+    }
+
+    /// <summary>
+    /// True while the mouse is over a window, so a click there does not also act on the map below.
+    /// </summary>
+    private bool IsPointerOverUi() {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 }

@@ -5,18 +5,40 @@ using Scripts;
 using UnityEngine;
 
 /// <summary>
-/// A request of a villager, stored on the villager itself. The state lives in the
-/// scene instance, so a restart of the level resets it.
+/// A task of a villager, stored on the villager itself. The state lives in the
+/// scene instance and is mirrored into the GameSession under the quest's id, so it
+/// survives reloading the scene; a restart of the level starts a new run and resets it.
 /// </summary>
 [Serializable]
 public class Quest {
-    public QuestState state = QuestState.Open;
-    public QuestItemObject requestedItem;
-    public int xpReward = 100;
+    // Names of the dialogue nodes a conversation can open on.
+    public const string OfferNode = "offer";
+    public const string NoRoomNode = "noRoom";
+    public const string ReminderNode = "reminder";
+    public const string CompletedNode = "completed";
+    public const string DeliveredNode = "delivered";
+    public const string AfterNode = "after";
 
-    // Short texts: the interaction log shows at most 26 lines.
-    [TextArea] public string offerText;
-    [TextArea] public string reminderText;
-    [TextArea] public string completedText;
-    [TextArea] public string afterText;
+    [Tooltip("Stable name of the quest, e.g. \"ring\". The GameSession keeps the progress under it. "
+        + "Never derive it from object names and do not rename it in a running game.")]
+    public string id;
+    public QuestKind kind = QuestKind.Fetch;
+    public QuestState state = QuestState.Open;
+    [Tooltip("Fetch: what the player has to bring. Deliver: the parcel handed over on accepting.")]
+    public QuestItemObject requestedItem;
+    [Tooltip("Deliver only: the villager who takes the parcel and pays the reward.")]
+    public NpcController recipient;
+    public int xpReward = 100;
+    [Tooltip("Optional item the player gets on completing the quest. Empty: no item, as before.")]
+    public ItemObject itemReward;
+    public DialogueObject dialogue;
+
+    /// <summary>
+    /// The nodes this kind of quest opens on, every one of them has to exist in the dialogue.
+    /// </summary>
+    public string[] RequiredNodes() {
+        return kind == QuestKind.Deliver
+            ? new[] { OfferNode, NoRoomNode, ReminderNode, DeliveredNode, AfterNode }
+            : new[] { OfferNode, ReminderNode, CompletedNode, AfterNode };
+    }
 }

@@ -1,0 +1,45 @@
+{
+  "character": {
+    "id": "01fdb4cf-5137-4c73-a190-3fd6539f6e54",
+    "name": "Idle",
+    "prompt": "a humble medieval villager, weathered face, short dark hair, simple green tunic, brown trousers, worn boots, stocky figure about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges",
+    "size": {
+      "width": 64,
+      "height": 64
+    },
+    "directions": 8,
+    "view": "high top-down"
+  },
+  "spritesheet": {
+    "path": "TombTrail_Villager-Idle.png",
+    "cell_size": {
+      "width": 64,
+      "height": 64
+    },
+    "sheet_size": {
+      "width": 512,
+      "height": 64
+    },
+    "columns": 8,
+    "pivot": "cell-center",
+    "rows": [
+      {
+        "row": 0,
+        "type": "rotations",
+        "frame_count": 8,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north",
+          "north-west",
+          "west",
+          "south-west"
+        ]
+      }
+    ]
+  },
+  "export_version": "1.0",
+  "export_date": "2026-11-08T19:50:38.430602+00:00"
+}

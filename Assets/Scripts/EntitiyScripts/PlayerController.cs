@@ -10,7 +10,78 @@ public class PlayerController : EntityController {
     [SerializeField] private int xpToNextLevel = 100;
     [SerializeField] private int level = 1;
     [SerializeField] private int healthPerLevel = 10;
-    [SerializeField] private QuestItemObject carriedItem;
+    [SerializeField] private int inventoryWidth = 4;
+    [SerializeField] private int inventoryHeight = 3;
+    private Inventory inventory;
+
+    protected override void Awake() {
+        base.Awake();
+        // Built in Awake because every Awake runs before any Start, so the window can subscribe in its Start.
+        inventory = new Inventory(inventoryWidth, inventoryHeight);
+        // Also in Awake: values, weapon and pack have to be back before any Start reads them
+        // (hearts, inventory window). Without a copy in this run the scene values stay.
+        GameSession.TryRestorePlayer(this);
+        // The position too: Start puts the player onto x, y, and the fog, the camera and the
+        // enemies read it from there.
+        PlaceAtArrivalExit();
+    }
+
+    /// <summary>
+    /// After a scene change: moves the player next to the exit named in the GameSession
+    /// (stairs back), so the next move does not lead straight back. Without such an exit the
+    /// player stays on the map's player start.
+    /// </summary>
+    private void PlaceAtArrivalExit() {
+        string exitId = GameSession.Run.arrivalExitId;
+        if (string.IsNullOrEmpty(exitId)) {
+            return;
+        }
+        // Used up: reloading this scene later (restart, tests) starts on the player start again.
+        GameSession.Run.arrivalExitId = null;
+        SceneExit exit = SceneExit.Find(exitId);
+        if (exit == null) {
+            Debug.LogWarning("No exit '" + exitId + "' in scene " + gameObject.scene.name + ", the player stays on the player start.", this);
+            return;
+        }
+        Vector2Int? tile = FreeTileNextTo(exit.GetXY());
+        if (tile == null) {
+            Debug.LogWarning("No free tile next to exit '" + exitId + "', the player stays on the player start.", exit);
+            return;
+        }
+        x = tile.Value.x;
+        y = tile.Value.y;
+        Debug.Log("[GameSession] Arrived in " + gameObject.scene.name + " next to exit " + exitId + " on (" + x + "," + y + ")");
+    }
+
+    /// <summary>
+    /// The first neighbour of <paramref name="exitTile"/> (south, east, west, north) without an obstacle,
+    /// another exit or another figure. Runs in Awake, before the tile array exists, so it reads the
+    /// Obstacles tilemap and the start tiles of the figures directly.
+    /// </summary>
+    private Vector2Int? FreeTileNextTo(Vector2Int exitTile) {
+        Vector2Int[] steps = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, -1) };
+        foreach (Vector2Int step in steps) {
+            Vector2Int tile = exitTile + step;
+            if (!gameController.HasObstacleOnGrid(tile.x, tile.y) && !IsTaken(tile)) {
+                return tile;
+            }
+        }
+        return null;
+    }
+
+    private bool IsTaken(Vector2Int tile) {
+        foreach (EntityController entity in FindObjectsByType<EntityController>()) {
+            if (entity != this && entity.GetXY() == tile) {
+                return true;
+            }
+        }
+        foreach (SceneExit other in FindObjectsByType<SceneExit>()) {
+            if (other.GetXY() == tile) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void Start() {
         // REMINDER: x and y needs to be adjusted if the Grid got changed by a lot
@@ -54,12 +125,118 @@ public class PlayerController : EntityController {
         gameController.GameOver();
     }
 
-    public QuestItemObject GetCarriedItem() {
-        return carriedItem;
+    public Inventory GetInventory() {
+        return inventory;
     }
 
-    public void SetCarriedItem(QuestItemObject item) {
-        carriedItem = item;
+    /// <summary>
+    /// Uses an item from the pack. Only a use that really happens ends the turn.
+    /// </summary>
+    public void UseItem(InventoryEntry entry) {
+        if (!gameController.IsMyTurn(TurnOwner.Player)) {
+            return;
+        }
+        switch (entry.Item) {
+            case HealingObject potion:
+                DrinkPotion(entry, potion);
+                break;
+            case WeoponObeject weapon:
+                EquipWeapon(entry, weapon);
+                break;
+            default:
+                infoTab.StandardLogMessage("You cannot use " + entry.Item.name + ".");
+                break;
+        }
+    }
+
+    private void DrinkPotion(InventoryEntry entry, HealingObject potion) {
+        if (health >= maxHealth) {
+            infoTab.StandardLogMessage("You are already at full health.");
+            return;
+        }
+        inventory.RemoveOne(entry);
+        AdjustHealth(potion.GetHealingEffect());
+        infoTab.StandardLogMessage("You drink " + potion.name + ".");
+        gameController.EndPlayerTurn();
+    }
+
+    private void EquipWeapon(InventoryEntry entry, WeoponObeject weapon) {
+        WeoponObeject previous = getEntityWeopon();
+        bool swapped = previous == null ? inventory.RemoveOne(entry) : inventory.TryReplace(entry, previous);
+        if (!swapped) {
+            infoTab.StandardLogMessage("No room for " + previous.name + " in your pack.");
+            return;
+        }
+        gameController.setPlayerWeopon(weapon);
+        infoTab.StandardLogMessage("You equip " + weapon.name + ".");
+        gameController.EndPlayerTurn();
+    }
+
+    /// <summary>
+    /// Puts the equipped weapon back into the pack. Bound to the weapon display in the scene.
+    /// </summary>
+    public void UnequipWeapon() {
+        WeoponObeject weapon = getEntityWeopon();
+        if (weapon == null || !gameController.IsMyTurn(TurnOwner.Player)) {
+            return;
+        }
+        if (!inventory.TryAdd(weapon)) {
+            infoTab.StandardLogMessage("No room for " + weapon.name + " in your pack.");
+            return;
+        }
+        gameController.setPlayerWeopon(null);
+        infoTab.StandardLogMessage("You put away " + weapon.name + ".");
+        gameController.EndPlayerTurn();
+    }
+
+    /// <summary>
+    /// Copies the values that have to survive a scene change into a new <see cref="PlayerState"/>.
+    /// The copy is independent: changing the player afterwards does not change it.
+    /// </summary>
+    public PlayerState CaptureState() {
+        PlayerState state = new PlayerState {
+            health = health,
+            maxHealth = maxHealth,
+            level = level,
+            xp = xp,
+            xpToNextLevel = xpToNextLevel,
+            weapon = getEntityWeopon(),
+        };
+        foreach (InventoryEntry entry in inventory.Entries) {
+            state.pack.Add(new PackItemState {
+                item = entry.Item,
+                x = entry.X,
+                y = entry.Y,
+                rotated = entry.Rotated,
+                count = entry.Count,
+            });
+        }
+        return state;
+    }
+
+    /// <summary>
+    /// Takes over the values of a <see cref="PlayerState"/>: health, level, XP, weapon
+    /// (with its display) and the pack, every entry on its old cell.
+    /// </summary>
+    public void RestoreState(PlayerState state) {
+        // The cap first, so the health check below compares against the right value.
+        maxHealth = state.maxHealth;
+        health = state.health;
+        level = state.level;
+        xp = state.xp;
+        xpToNextLevel = state.xpToNextLevel;
+        // Over the GameController, because it also shows the weapon in the bottom left.
+        gameController.setPlayerWeopon(state.weapon);
+
+        inventory.Clear();
+        foreach (PackItemState saved in state.pack) {
+            // The pack has the same size as when it was copied, so this only fails on a bug.
+            // Loud on purpose: a silently lost item would be much harder to find.
+            if (!inventory.TryPlace(saved.item, saved.x, saved.y, saved.rotated, saved.count)) {
+                Debug.LogError("Could not restore " + (saved.item != null ? saved.item.name : "a missing item")
+                    + " at (" + saved.x + "," + saved.y + ") in the pack.", this);
+            }
+        }
     }
 
     public void AddXp(int amount) {

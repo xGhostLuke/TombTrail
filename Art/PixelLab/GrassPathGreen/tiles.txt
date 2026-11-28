@@ -1,0 +1,17 @@
+# name col row NW NE SW SE   (sheet 4x4, 32 px; corners lower/upper)
+wang_13 0 0 upper upper lower upper
+wang_10 1 0 upper lower upper lower
+wang_4 2 0 lower upper lower lower
+wang_12 3 0 upper upper lower lower
+wang_6 0 1 lower upper upper lower
+wang_8 1 1 upper lower lower lower
+wang_0 2 1 lower lower lower lower
+wang_1 3 1 lower lower lower upper
+wang_11 0 2 upper lower upper upper
+wang_3 1 2 lower lower upper upper
+wang_2 2 2 lower lower upper lower
+wang_5 3 2 lower upper lower upper
+wang_15 0 3 upper upper upper upper
+wang_14 1 3 upper upper upper lower
+wang_9 2 3 upper lower lower upper
+wang_7 3 3 lower upper upper upper
