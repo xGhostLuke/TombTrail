@@ -34010,6 +34010,7 @@ MonoBehaviour:
     requestedItem: {fileID: 11400000, guid: b1ec0d85cbeda7b4e8a59409e2fe588c, type: 2}
     recipient: {fileID: 0}
     xpReward: 100
+    itemReward: {fileID: 11400000, guid: f5f95f79f675d2f42a24a1dddc3af100, type: 2}
     dialogue: {fileID: 11400000, guid: 5a031c7be1ccee942aeda43b4940ece0, type: 2}
 --- !u!4 &1161268596
 Transform:
@@ -34137,6 +34138,7 @@ MonoBehaviour:
     requestedItem: {fileID: 11400000, guid: a2b47592efb9bc245bfcaab9173f5206, type: 2}
     recipient: {fileID: 1161268595}
     xpReward: 50
+    itemReward: {fileID: 0}
     dialogue: {fileID: 11400000, guid: be04cf7892f607848b29a22f3468b272, type: 2}
 --- !u!4 &1196842979
 Transform:
