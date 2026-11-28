@@ -5,7 +5,8 @@ using Scripts;
 
 /// <summary>
 /// Everything of one run (from the start in the village until Game Over) that has to survive
-/// a scene change: the player's values, the pack and the progress of the quests.
+/// a scene change: the player's values, the pack, the progress of the quests, the scene the run
+/// started in and the exit the player is on the way to.
 /// </summary>
 /// <remarks>
 /// Pure data on purpose: no MonoBehaviour, no reference to a scene object, because every scene
@@ -27,6 +28,18 @@ public class RunState {
     /// A list instead of a dictionary because Unity cannot serialize dictionaries.
     /// </summary>
     public List<QuestRecord> quests = new List<QuestRecord>();
+
+    /// <summary>
+    /// The scene the run started in, set by the first scene that loads in this run
+    /// (<see cref="GameController"/> Awake). A restart after Game Over loads it again.
+    /// </summary>
+    public string startScene;
+
+    /// <summary>
+    /// Set while changing scenes: the <see cref="SceneExit"/> of the new scene the player arrives next to.
+    /// The player clears it on arrival, so a later reload of a scene starts on the map's player start again.
+    /// </summary>
+    public string arrivalExitId;
 
     /// <summary>
     /// Looks up the stored progress of a quest.

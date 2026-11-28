@@ -6,6 +6,7 @@ using Scripts;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
@@ -24,6 +25,8 @@ public class GameController : MonoBehaviour {
     private TurnOwner currentTurnOwner;
     private int roundNumber;
     private bool isGameOver;
+    private bool isLeavingScene;
+    private SceneExit[] sceneExits = new SceneExit[0];
     private GameOverWindowScript gameOverWindow;
     private Tilemap wallTilemap;
     private BoundsInt bounds;
@@ -65,6 +68,11 @@ public class GameController : MonoBehaviour {
 
         infoTab = GetComponent<InfoTabsScript>();
 
+        // The first scene of a run is where a restart after Game Over begins again (GameOverWindowScript).
+        // The GameController wakes up first in every scene (execution order -20).
+        if (string.IsNullOrEmpty(GameSession.Run.startScene)) {
+            GameSession.Run.startScene = gameObject.scene.name;
+        }
     }
 
     private void Start() {
@@ -76,6 +84,7 @@ public class GameController : MonoBehaviour {
         isGameOver = false;
         GetObstaclesFromGrid();
         PrintTilesArray();
+        sceneExits = FindObjectsByType<SceneExit>();
 
     }
 
@@ -208,11 +217,12 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// True while <paramref name="owner"/> is allowed to act. Always false after game over and during a conversation.
+    /// True while <paramref name="owner"/> is allowed to act. Always false after game over, during a conversation
+    /// and while the next scene loads.
     /// </summary>
     public bool IsMyTurn(TurnOwner owner) {
         bool inConversation = dialogueWindow != null && dialogueWindow.BlocksPlayer();
-        return !isGameOver && !inConversation && currentTurnOwner == owner;
+        return !isGameOver && !isLeavingScene && !inConversation && currentTurnOwner == owner;
     }
 
     public TurnOwner GetCurrentTurnOwner() {
@@ -235,11 +245,16 @@ public class GameController : MonoBehaviour {
     /// Called by the player's Move/Attack. Enemies never call this.
     /// </summary>
     public void EndPlayerTurn() {
-        if (isGameOver || currentTurnOwner != TurnOwner.Player) {
+        if (isGameOver || isLeavingScene || currentTurnOwner != TurnOwner.Player) {
             return;
         }
 
         Vector2Int playerPos = LocatePlayer();
+        // A move onto stairs leaves the scene instead of letting the enemies react.
+        SceneExit exit = ExitAt(playerPos);
+        if (exit != null && TryLeaveScene(exit)) {
+            return;
+        }
         ReloadItemOnTileList(playerPos.x, playerPos.y);
 
         currentTurnOwner = TurnOwner.Enemies;
@@ -276,6 +291,46 @@ public class GameController : MonoBehaviour {
             }
             controller.SetHasMovedThisTurn(true);
         }
+    }
+
+    private SceneExit ExitAt(Vector2Int tile) {
+        foreach (SceneExit exit in sceneExits) {
+            if (exit.GetXY() == tile) {
+                return exit;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Copies the player into the GameSession and loads the exit's target scene, where the player
+    /// arrives next to the target exit (PlayerController.Awake). No input counts until then.
+    /// </summary>
+    /// <returns>False if the target scene is not in the build settings: the turn goes on as usual</returns>
+    private bool TryLeaveScene(SceneExit exit) {
+        string target = exit.GetTargetScene();
+        if (!Application.CanStreamedLevelBeLoaded(target)) {
+            Debug.LogError(exit.name + ": scene '" + target + "' is not in the build settings.", exit);
+            return false;
+        }
+        isLeavingScene = true;
+        GameSession.SavePlayer(playerController);
+        GameSession.Run.arrivalExitId = exit.GetTargetExitId();
+        PlayerState saved = GameSession.Run.player;
+        Debug.Log("[GameSession] " + gameObject.scene.name + " -> " + target + " (exit " + exit.GetExitId() + " to "
+            + exit.GetTargetExitId() + "), level " + saved.level + ", health " + saved.health + ", " + saved.pack.Count + " pack entries");
+        // Loads at the end of this frame and destroys every object of this scene; only the copy above stays.
+        SceneManager.LoadScene(target);
+        return true;
+    }
+
+    /// <summary>
+    /// True if the Obstacles tilemap has a tile on tile index (x, y). Reads the tilemap itself, so it works
+    /// already in Awake, before the tile array exists (same mapping as GetObstaclesFromGrid).
+    /// </summary>
+    public bool HasObstacleOnGrid(int x, int y) {
+        BoundsInt grid = wallTilemap.cellBounds;
+        return wallTilemap.HasTile(new Vector3Int(x - 1 + grid.xMin, grid.size.y - 1 - y + grid.yMin, 0));
     }
 
     private void ResetHasMovedThisTurn() {

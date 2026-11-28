@@ -21,6 +21,66 @@ public class PlayerController : EntityController {
         // Also in Awake: values, weapon and pack have to be back before any Start reads them
         // (hearts, inventory window). Without a copy in this run the scene values stay.
         GameSession.TryRestorePlayer(this);
+        // The position too: Start puts the player onto x, y, and the fog, the camera and the
+        // enemies read it from there.
+        PlaceAtArrivalExit();
+    }
+
+    /// <summary>
+    /// After a scene change: moves the player next to the exit named in the GameSession
+    /// (stairs back), so the next move does not lead straight back. Without such an exit the
+    /// player stays on the map's player start.
+    /// </summary>
+    private void PlaceAtArrivalExit() {
+        string exitId = GameSession.Run.arrivalExitId;
+        if (string.IsNullOrEmpty(exitId)) {
+            return;
+        }
+        // Used up: reloading this scene later (restart, tests) starts on the player start again.
+        GameSession.Run.arrivalExitId = null;
+        SceneExit exit = SceneExit.Find(exitId);
+        if (exit == null) {
+            Debug.LogWarning("No exit '" + exitId + "' in scene " + gameObject.scene.name + ", the player stays on the player start.", this);
+            return;
+        }
+        Vector2Int? tile = FreeTileNextTo(exit.GetXY());
+        if (tile == null) {
+            Debug.LogWarning("No free tile next to exit '" + exitId + "', the player stays on the player start.", exit);
+            return;
+        }
+        x = tile.Value.x;
+        y = tile.Value.y;
+        Debug.Log("[GameSession] Arrived in " + gameObject.scene.name + " next to exit " + exitId + " on (" + x + "," + y + ")");
+    }
+
+    /// <summary>
+    /// The first neighbour of <paramref name="exitTile"/> (south, east, west, north) without an obstacle,
+    /// another exit or another figure. Runs in Awake, before the tile array exists, so it reads the
+    /// Obstacles tilemap and the start tiles of the figures directly.
+    /// </summary>
+    private Vector2Int? FreeTileNextTo(Vector2Int exitTile) {
+        Vector2Int[] steps = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, -1) };
+        foreach (Vector2Int step in steps) {
+            Vector2Int tile = exitTile + step;
+            if (!gameController.HasObstacleOnGrid(tile.x, tile.y) && !IsTaken(tile)) {
+                return tile;
+            }
+        }
+        return null;
+    }
+
+    private bool IsTaken(Vector2Int tile) {
+        foreach (EntityController entity in FindObjectsByType<EntityController>()) {
+            if (entity != this && entity.GetXY() == tile) {
+                return true;
+            }
+        }
+        foreach (SceneExit other in FindObjectsByType<SceneExit>()) {
+            if (other.GetXY() == tile) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void Start() {
