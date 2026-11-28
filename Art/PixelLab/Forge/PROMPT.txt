@@ -1,0 +1,5 @@
+Tool: create_image_pixflux, PixelLab MCP, 2026-11-28, Must-Liste TombTrail Tarnwick und erste Story (Esse F)
+Job id: 128568e7-3bbd-4eed-8d0c-87eb47f6ef91, asset_id 0fa452ee-a23a-5fc6-a2b4-dce8ae37ed7b
+width 32, height 32, no_background true, view high top-down, outline single color black outline, color_image = eigene Rampe aus Palette-Farben (nicht in Art/Ramps/): #0e0c0c #2b2929 #3b3332 #483b3a #775c55 #aa8d7a #683d28 #7d5731; kein init_image, kein reduce_colors
+Prompt: a cold stone forge with a dead hearth, grey ash, a broken bellows, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges
+Cost: 1 generation. Used file: forge.png (9 Farben, Alpha 0/255)

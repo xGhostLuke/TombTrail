@@ -1,0 +1,5 @@
+Tool: create_image_pixflux, PixelLab MCP, 2026-11-28, Must-Liste TombTrail Tarnwick und erste Story (Brunnen O)
+Job id: 33d57c7a-5f84-4232-b4b0-4cc7b10ba01c, asset_id 732b4f2b-63c2-545a-b319-8d65dae33647
+width 32, height 32, no_background true, view high top-down, outline single color black outline, color_image = eigene Rampe aus Palette-Farben (nicht in Art/Ramps/): #0e0c0c #38262d #483b3a #775c55 #aa8d7a #d3bfa9 #683d28 #7d5731 #314152 #1f1833; kein init_image, kein reduce_colors
+Prompt: a round stone village well with a wooden frame, frayed rope and bucket, dark water inside, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges
+Cost: 1 generation. Used file: well.png (11 Farben, Alpha 0/255)

@@ -1,0 +1,6 @@
+Tool: create_character (mode v3), PixelLab MCP, 2026-11-28, Variante Tallyman (Gruftwaechter, Name im Spiel bleibt CryptGuardian) aus Doku "TombTrail - Offene Fragen", Abschnitt Szenenwechsel und Dungeon
+Character id: e532bae3-d21f-4319-b1a4-ccca28f8bbb5 (Name in PixelLab: The Tallyman)
+size 32, view high top-down, n_directions 8, outline single color black outline, detail medium detail (default), no reduce_colors, no palette
+Prompt: a gaunt dead tallyman in a tattered dark hooded robe, hollow eye sockets glowing dull red, holding a rotted open ledger in one hand and a long quill like a spear in the other, a ring of iron tally rings hanging from the belt, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges
+Hinweis: Die Doku kuerzt den Schluss mit "..." ab; der Schluss ist der gemeinsame der Must-Liste (Plan Tarnwick). Die Doku nennt fuer den Waechter "cool desaturated bone and dark rust with one dull red accent", das gilt fuer den Skelett-Waechter, nicht fuer die Tallyman-Zeile.
+Cost: 2 generations. Files: rotations/<direction>.png (8 directions), metadata.json (roh, nicht importiert; im Download lag rotations unter Idle/, hier wie bei Skeleton nach oben gezogen)

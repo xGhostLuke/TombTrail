@@ -1,0 +1,36 @@
+{
+  "group_id": "3be66443-6370-480c-bad5-e17a887d480b",
+  "states": [
+    {
+      "character": {
+        "id": "38da00d4-3813-447c-8e28-9f9423f50dd0",
+        "name": "Idle",
+        "prompt": "a broad grey-bearded village smith with a scorched leather apron, bare forearms, a short hammer, a string of iron rings on the belt, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "high top-down",
+        "created_at": "2026-11-28T11:01:07.837149+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-28T11:03:06.849651"
+}

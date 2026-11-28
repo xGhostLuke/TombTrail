@@ -1,0 +1,5 @@
+Tool: create_character (mode v3), PixelLab MCP, 2026-11-28, Must-Liste TombTrail Tarnwick und erste Story (Bram Coldwell)
+Character id: 38da00d4-3813-447c-8e28-9f9423f50dd0
+size 32, view high top-down, n_directions 8, outline single color black outline, detail medium detail (default), no reduce_colors, no palette
+Prompt: a broad grey-bearded village smith with a scorched leather apron, bare forearms, a short hammer, a string of iron rings on the belt, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges
+Cost: 2 generations. Files: rotations/<direction>.png (8 directions), metadata.json (roh, nicht importiert; im Download lag rotations unter Idle/, hier wie bei Skeleton nach oben gezogen)

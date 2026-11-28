@@ -1,0 +1,36 @@
+{
+  "group_id": "572b6fb6-7523-4231-9ae0-d348e695a2b2",
+  "states": [
+    {
+      "character": {
+        "id": "e532bae3-d21f-4319-b1a4-ccca28f8bbb5",
+        "name": "Idle",
+        "prompt": "a gaunt dead tallyman in a tattered dark hooded robe, hollow eye sockets glowing dull red, holding a rotted open ledger in one hand and a long quill like a spear in the other, a ring of iron tally rings hanging from the belt, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "high top-down",
+        "created_at": "2026-11-28T11:05:01.716423+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-28T11:06:32.502919"
+}

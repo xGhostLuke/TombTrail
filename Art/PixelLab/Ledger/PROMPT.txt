@@ -1,0 +1,5 @@
+Tool: create_image_pixflux, PixelLab MCP, 2026-11-28, Must-Liste TombTrail Tarnwick und erste Story (Ledger)
+Job id: 6cfd697e-f9a0-460b-ab86-9bfacd2ead3d, asset_id 038a6f06-19af-566f-9e07-6a152f3c4bd1
+width 32, height 32, no_background true, view high top-down, outline single color black outline, color_image = eigene Rampe aus Palette-Farben (nicht in Art/Ramps/): #0e0c0c #2b2929 #3b3332 #483b3a #775c55 #414859 #b6cbcf #f0b3dd #c278d0 #8156aa; kein init_image, kein reduce_colors
+Prompt: a thick rotted ledger bound in black leather, swollen with damp, iron clasp, a faint pale violet glow between the pages, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, hard transparent edges
+Cost: 1 generation. Used file: ledger.png (11 Farben, Alpha 0/255)
