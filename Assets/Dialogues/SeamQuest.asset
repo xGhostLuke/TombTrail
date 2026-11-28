@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eeeff2bf5745cf49be9c51824de2360, type: 3}
+  m_Name: SeamQuest
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueObject
+  nodes:
+  - name: offer
+    text: "Another plume. The Office sends one every winter, and the Seam keeps them.\nSomething under the chapel reads names aloud. Each name it reads gets up.\nBring me its book before the Lifting, or they strike Tarnwick off."
+    answers:
+    - text: I will go down.
+      next: accepted
+      action: 1
+      outcome:
+      standing: 0
+    - text: Not yet.
+      next: declined
+      action: 0
+      outcome:
+      standing: 0
+  - name: accepted
+    text: Then take the east road. The Seam is where the road ends.
+    answers: []
+  - name: declined
+    text: The Lifting will not wait for you. Neither will the Seam.
+    answers: []
+  - name: reminder
+    text: The stairs are at the back of the Seam. Mind the bones.
+    answers: []
+  - name: completed
+    text: That is an Office ledger. Our names are in there. Mine too.
+    answers:
+    - text: Send it to the Office.
+      next: after_office
+      action: 2
+      outcome: office
+      standing: 2
+    - text: I will keep it for now.
+      next:
+      action: 0
+      outcome:
+      standing: 0
+  - name: after
+    text: Whatever you chose down there, Tarnwick is still counted.
+    answers: []
+  - name: after_office
+    text: The Office will thank you. It will not thank me.
+    answers: []
+  - name: after_fenn
+    text: Fenn has it. Good. Some names are better sealed than read.
+    answers: []
+  - name: after_burn
+    text: You burned it? The Seam is quiet. The Shroud is not.
+    answers: []
