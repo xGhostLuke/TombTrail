@@ -18,6 +18,11 @@ public class Quest {
     public const string CompletedNode = "completed";
     public const string DeliveredNode = "delivered";
     public const string AfterNode = "after";
+    // After a finished quest the node "after_<outcome>" wins over "after" once the ledger choice is made.
+    public const string AfterOutcomePrefix = "after_";
+    // Nodes of dialogues that belong to no quest: a plain conversation and the ledger question at Fenn.
+    public const string TalkNode = "talk";
+    public const string LedgerNode = "ledger";
 
     [Tooltip("Stable name of the quest, e.g. \"ring\". The GameSession keeps the progress under it. "
         + "Never derive it from object names and do not rename it in a running game.")]
@@ -34,6 +39,26 @@ public class Quest {
     [Tooltip("Optional item the player gets on completing the quest. Empty: no item, as before.")]
     public ItemObject itemReward;
     public DialogueObject dialogue;
+
+    /// <summary>
+    /// The node a finished quest opens on: "after_&lt;outcome&gt;" if the dialogue has it and the player made
+    /// the ledger choice, otherwise "after".
+    /// </summary>
+    public string AfterNodeFor(string outcome) {
+        string special = AfterOutcomePrefix + outcome;
+        return !string.IsNullOrEmpty(outcome) && dialogue != null && dialogue.FindNode(special) != null
+            ? special
+            : AfterNode;
+    }
+
+    /// <summary>
+    /// True if an answer of this node resolves the ledger choice. Such a node does not finish the quest
+    /// by itself, the answer does.
+    /// </summary>
+    public bool NodeHasChoice(string node) {
+        DialogueNode found = dialogue != null ? dialogue.FindNode(node) : null;
+        return found != null && Array.Exists(found.answers, answer => answer.action == DialogueAction.ResolveOutcome);
+    }
 
     /// <summary>
     /// The nodes this kind of quest opens on, every one of them has to exist in the dialogue.
