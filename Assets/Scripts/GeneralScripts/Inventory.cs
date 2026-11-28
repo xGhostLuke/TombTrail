@@ -15,8 +15,9 @@ public class InventoryEntry {
 
     public Vector2Int Size => Inventory.SizeOf(Item, Rotated);
 
-    public InventoryEntry(ItemObject item, int x, int y, bool rotated) {
+    public InventoryEntry(ItemObject item, int x, int y, bool rotated, int count = 1) {
         Item = item;
+        Count = count;
         MoveTo(x, y, rotated);
     }
 
@@ -97,6 +98,28 @@ public class Inventory {
         }
         Changed?.Invoke();
         return true;
+    }
+
+    /// <summary>
+    /// Puts a stack of an item on a fixed cell, e.g. when a saved pack is restored.
+    /// Unlike <see cref="TryAdd"/> it neither looks for a spot nor joins another stack.
+    /// </summary>
+    /// <returns>False if the cells are taken or the count does not fit the stack size; nothing changes then</returns>
+    public bool TryPlace(ItemObject item, int x, int y, bool rotated, int count = 1) {
+        if (item == null || count < 1 || count > item.MaxStack || !CanPlace(item, x, y, rotated)) {
+            return false;
+        }
+        entries.Add(new InventoryEntry(item, x, y, rotated, count));
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// Empties the pack.
+    /// </summary>
+    public void Clear() {
+        entries.Clear();
+        Changed?.Invoke();
     }
 
     /// <summary>
