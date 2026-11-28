@@ -25,6 +25,8 @@ public class InventoryWindowScript : WindowController {
     private readonly List<GameObject> itemViews = new List<GameObject>();
     private Image dropPreview;
     private bool isOpen;
+    private TextMeshProUGUI marksLabel;
+    private int shownMarks = -1;
 
     private void Start() {
         inventory = gameController.playerController.GetInventory();
@@ -33,6 +35,7 @@ public class InventoryWindowScript : WindowController {
         BuildCells();
         dropPreview = CreateImage("DropPreview", grid);
         dropPreview.raycastTarget = false;
+        marksLabel = CreateMarksLabel();
         Refresh();
         HideWindow();
     }
@@ -44,6 +47,8 @@ public class InventoryWindowScript : WindowController {
     }
 
     private void Update() {
+        // Marks change in many places (quests, loot, trade), so the label looks at the number instead of waiting for a signal.
+        RefreshMarks();
         if (Keyboard.current.iKey.wasPressedThisFrame) {
             isOpen = !isOpen;
             if (isOpen) {
@@ -104,6 +109,40 @@ public class InventoryWindowScript : WindowController {
         foreach (InventoryEntry entry in inventory.Entries) {
             itemViews.Add(CreateItemView(entry));
         }
+        RefreshMarks();
+    }
+
+    private void RefreshMarks() {
+        int marks = GameSession.Run.marks;
+        if (marksLabel == null || marks == shownMarks) {
+            return;
+        }
+        shownMarks = marks;
+        marksLabel.text = "Marks: " + marks;
+    }
+
+    // Under the grid, drawn by code so the scene needs no extra object. Next to the grid and not inside it:
+    // everything inside the grid is an item view or a count label.
+    private TextMeshProUGUI CreateMarksLabel() {
+        var labelObject = new GameObject("Marks", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
+        labelObject.layer = grid.gameObject.layer;
+        labelObject.transform.SetParent(grid.parent, false);
+        labelObject.GetComponent<LayoutElement>().ignoreLayout = true;
+        TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+        label.fontSize = cellSize * 0.4f;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.TopLeft;
+        label.color = new Color(0.9f, 0.78f, 0.45f, 1f);
+        label.raycastTarget = false;
+        // Hangs from the bottom-left corner of the grid, a little below it.
+        Vector2 bottomLeft = grid.anchoredPosition - Vector2.Scale(grid.pivot, grid.rect.size);
+        RectTransform rect = label.rectTransform;
+        rect.anchorMin = grid.anchorMin;
+        rect.anchorMax = grid.anchorMin;
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = bottomLeft + new Vector2(0f, -cellGap);
+        rect.sizeDelta = new Vector2(grid.rect.width, cellSize * 0.6f);
+        return label;
     }
 
     private void BuildCells() {
