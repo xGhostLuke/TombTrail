@@ -9,16 +9,20 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 995640002725850720, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: m_Color.b
-      value: 0.55
-      objectReference: {fileID: 0}
-    - target: {fileID: 995640002725850720, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: m_Color.g
-      value: 0.55
-      objectReference: {fileID: 0}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: a2947f1e0c72d99479fd2d4f172442ac, type: 3}
     - target: {fileID: 1302081364919687156, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: m_Name
       value: CryptGuardian
+      objectReference: {fileID: 0}
+    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
+      propertyPath: marksMax
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
+      propertyPath: marksMin
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: xpReward
@@ -28,6 +32,14 @@ PrefabInstance:
       propertyPath: maxHealth
       value: 40
       objectReference: {fileID: 0}
+    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
+      propertyPath: entityName
+      value: The Tallyman
+      objectReference: {fileID: 0}
+    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
+      propertyPath: ledgerDrop
+      value: 
+      objectReference: {fileID: 11400000, guid: 3e9f7a1c5b8d4620a4c6d2e8f1b07953, type: 2}
     - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: attackDamage
       value: 12
@@ -40,22 +52,6 @@ PrefabInstance:
       propertyPath: 'itemDrops.Array.data[0]'
       value: 
       objectReference: {fileID: 11400000, guid: 1e8036c774214d64ab73fb5e6d4cf96c, type: 2}
-    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: entityName
-      value: Crypt Guardian
-      objectReference: {fileID: 0}
-    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: ledgerDrop
-      value: 
-      objectReference: {fileID: 11400000, guid: 3e9f7a1c5b8d4620a4c6d2e8f1b07953, type: 2}
-    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: marksMin
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1735817170194287927, guid: 6be093826fb0b754ab806361541d5183, type: 3}
-      propertyPath: marksMax
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 8347447357370879976, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: m_LocalPosition.x
       value: 3.85069
