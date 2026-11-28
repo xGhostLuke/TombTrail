@@ -128,7 +128,7 @@ public class DialogueWindowScript : WindowController {
             Close();
             return;
         }
-        bodyText.text = node.text;
+        bodyText.text = ReplacePlaceholders(node.text);
         ClearAnswers();
         canLeaveWithKey = node.answers.Length == 0;
         if (canLeaveWithKey) {
@@ -140,6 +140,35 @@ public class DialogueWindowScript : WindowController {
         }
         // A new node always ends a running effect and starts its own, with the answers added above.
         BeginTyping();
+    }
+
+    /// <summary>
+    /// Replaces {knight} with the English ordinal of the current knight's number ("second", "21st").
+    /// </summary>
+    public static string ReplacePlaceholders(string text) {
+        if (string.IsNullOrEmpty(text) || !text.Contains("{knight}")) {
+            return text;
+        }
+        return text.Replace("{knight}", Ordinal(GameSession.Meta.knightNumber));
+    }
+
+    private static readonly string[] OrdinalWords = {
+        "zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+        "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
+        "nineteenth", "twentieth"
+    };
+
+    /// <summary>
+    /// English ordinal: words up to "twentieth", then digits with the suffix ("21st", "112th").
+    /// </summary>
+    public static string Ordinal(int number) {
+        if (number >= 1 && number < OrdinalWords.Length) {
+            return OrdinalWords[number];
+        }
+        int lastTwo = Mathf.Abs(number) % 100;
+        int last = lastTwo % 10;
+        string suffix = lastTwo >= 11 && lastTwo <= 13 ? "th" : last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th";
+        return number + suffix;
     }
 
     private void BeginTyping() {

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eeeff2bf5745cf49be9c51824de2360, type: 3}
+  m_Name: IntroLetter
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueObject
+  nodes:
+  - name: letter
+    text: "Item: one pledged knight. Debt carried at three hundred and forty marks.\nReport to the reeve of Tarnwick. He will show you the Old Seam.\nQuiet the Old Seam before the Lifting."
+    answers:
+    - text: Read on.
+      next: closing
+      action: 0
+      outcome: 
+      standing: 0
+  - name: closing
+    text: "Every soul returned to rest is written off your debt.\nEvery name counted. Every soul at rest."
+    answers: []

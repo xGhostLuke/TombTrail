@@ -17,7 +17,14 @@ public class GameOverWindowScript : WindowController {
         HideWindow();
     }
 
+    /// <summary>
+    /// Shows the window. When the run ended with a ledger decision, its epilogue line follows the message.
+    /// </summary>
     public void ShowGameOver(string message) {
+        string epilogue = StoryOutcome.EpilogueLine(GameSession.Run.ledgerOutcome);
+        if (epilogue != "") {
+            message += "\n" + epilogue;
+        }
         if (messageText != null) {
             messageText.text = message;
         }
