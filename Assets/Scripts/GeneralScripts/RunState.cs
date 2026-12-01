@@ -71,6 +71,91 @@ public class RunState {
     /// </summary>
     public string ledgerOutcome = "";
 
+    // ---- Abilities of the run (plan "TombTrail Fähigkeiten"; the behaviour lives in PlayerAbilities) ----
+
+    /// <summary>
+    /// Skill points to spend. Starts at 0, +1 with every level up (<see cref="PlayerController"/>), -1 per learned node.
+    /// </summary>
+    public int skillPoints;
+
+    /// <summary>
+    /// Ids of the learned abilities in the order they were learned (start abilities first),
+    /// the order of the bar. Ids instead of assets, like <see cref="CooldownRecord.id"/>.
+    /// </summary>
+    public List<string> learned = new List<string>();
+
+    /// <summary>
+    /// Abilities that are cooling down, one record per ability. A missing record means ready.
+    /// </summary>
+    public List<CooldownRecord> cooldowns = new List<CooldownRecord>();
+
+    /// <summary>
+    /// Brace is up: the next enemy hit misses. Held until that hit, also over a scene change.
+    /// </summary>
+    public bool guardCharged;
+
+    /// <summary>
+    /// The tip "let them come to you" was shown in this run (plan step 8).
+    /// </summary>
+    public bool wakeHintShown;
+
+    /// <summary>
+    /// The start abilities of the skill tree were put into <see cref="learned"/>. The first access in a run
+    /// does it (<see cref="PlayerAbilities"/>), like <see cref="introShown"/>; a new run starts with false again.
+    /// </summary>
+    public bool startAbilitiesGranted;
+
+    /// <summary>True if the ability with this id was learned in this run.</summary>
+    public bool IsLearned(string abilityId) {
+        return !string.IsNullOrEmpty(abilityId) && learned.Contains(abilityId);
+    }
+
+    /// <summary>
+    /// Adds an ability to <see cref="learned"/> (at the end). Learning twice or without id changes nothing.
+    /// </summary>
+    /// <returns>True if it was added</returns>
+    public bool AddLearned(string abilityId) {
+        if (string.IsNullOrEmpty(abilityId) || learned.Contains(abilityId)) {
+            return false;
+        }
+        learned.Add(abilityId);
+        return true;
+    }
+
+    /// <summary>Turns left before the ability can be used again (0 = ready).</summary>
+    public int GetCooldown(string abilityId) {
+        CooldownRecord record = FindCooldown(abilityId);
+        return record != null ? record.remaining : 0;
+    }
+
+    /// <summary>
+    /// Stores the turns left. 0 or less deletes the record, so a ready ability leaves no trace.
+    /// </summary>
+    public void SetCooldown(string abilityId, int remaining) {
+        if (string.IsNullOrEmpty(abilityId)) {
+            return;
+        }
+        CooldownRecord record = FindCooldown(abilityId);
+        if (remaining <= 0) {
+            if (record != null) {
+                cooldowns.Remove(record);
+            }
+            return;
+        }
+        if (record == null) {
+            record = new CooldownRecord { id = abilityId };
+            cooldowns.Add(record);
+        }
+        record.remaining = remaining;
+    }
+
+    private CooldownRecord FindCooldown(string abilityId) {
+        if (string.IsNullOrEmpty(abilityId)) {
+            return null;
+        }
+        return cooldowns.Find(record => record.id == abilityId);
+    }
+
     /// <summary>
     /// How many pieces each merchant sold in this run, one record per merchant and item.
     /// The remaining stock is the stock of the merchant asset minus this number.
@@ -187,4 +272,13 @@ public class StockRecord {
     public string merchantId;
     public ItemObject item;
     public int sold;
+}
+
+/// <summary>
+/// How many turns an ability still has to cool down in the current run.
+/// </summary>
+[Serializable]
+public class CooldownRecord {
+    public string id;
+    public int remaining;
 }

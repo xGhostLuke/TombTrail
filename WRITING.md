@@ -79,3 +79,17 @@ evil, darkness, ancient power, chosen one, epic, destiny, hero, heroes, adventur
 2. Begriffe und Namen gegen die Tabellen prüfen.
 3. Testfahrer: `AGENT_ONLY=TX0 run-locked.sh AgentPlaytest.Run <log> noquit` (prüft alle Dialoge, meldet die älteren als Hinweis).
 4. Luke nimmt neue Texte ab, bevor sie in den Hauptzweig gehen.
+
+## 8. Fähigkeitstexte
+
+- Gilt für `AbilityDefinition.description` unter `Assets/Abilities/` (Fenster, Leiste, Hover). **7 bis 15 Wörter**, meist
+  zwei kurze Sätze: der erste setzt das Bild, der zweite die Folge. `TX0` zählt wie bei Dialogen (an Leerzeichen getrennt)
+  und prüft die Verbotsliste aus Abschnitt 6, auch im `displayName`; `displayName` und Icon dürfen nicht fehlen.
+- Der Ton ist der von Abschnitt 2: Das Amt, der Hof, der Feldscher, Verwaltung statt Heldentum. Die Zahlen (Schaden,
+  Heilung, Abklingzeit) stehen nicht im Text, das Fenster zeigt sie unter dem Text aus den Werten der Fähigkeit.
+- Namen der Fähigkeiten: zwei bis drei englische Wörter, groß geschrieben (*Hilt Strike*, *Not Yet Written Off*).
+- Beispiele aus dem Plan:
+  - *Brace:* „Raise the guard before they reach you. The next blow finds only steel.“ (13)
+  - *Prompt Collection:* „A blow that misses you is a debt. Collect it at once.“ (12)
+  - *Field Dressing:* „Lint, spirit and a hard knot. The bleeding stops. The debt does not.“ (13)
+  - *Not Yet Written Off:* „The Office has not written you off. Not yet, not today.“ (11)

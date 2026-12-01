@@ -107,8 +107,21 @@ public abstract class EntityController : MonoBehaviour {
         }
         health = Mathf.Clamp(health + adjust, 0, maxHealth);
         if (health <= 0) {
+            if (PreventDeath()) {
+                // Caught: the entity stays on its feet with the last point of health.
+                health = 1;
+                return;
+            }
             Die();
         }
+    }
+
+    /// <summary>
+    /// Asked once when health reached 0, before <see cref="Die"/>. Return true to keep the entity alive
+    /// (it is then set to 1 health). Nothing is caught by default; the player overrides it (abilities).
+    /// </summary>
+    protected virtual bool PreventDeath() {
+        return false;
     }
 
     /// <summary>

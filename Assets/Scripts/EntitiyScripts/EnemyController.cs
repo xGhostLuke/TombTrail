@@ -23,9 +23,34 @@ public class EnemyController : EntityController {
     [SerializeField, Min(0)] private int marksMin;
     [SerializeField, Min(0)] private int marksMax;
 
+    /// <summary>
+    /// Turns this enemy still skips (Hilt Strike). <see cref="GameController"/> counts it down, one per round.
+    /// </summary>
+    public int StunnedTurns { get; private set; }
+
     protected override void Awake() {
         base.Awake();
         infoTab = gameController.infoTab;
+    }
+
+    /// <summary>
+    /// The enemy skips its next <paramref name="turns"/> turns (no attack, no step). A stun that is already
+    /// running is not added to, the longer one counts.
+    /// </summary>
+    public void Stun(int turns) {
+        StunnedTurns = Mathf.Max(StunnedTurns, turns);
+    }
+
+    /// <summary>
+    /// Called once per round for each living enemy: if it is stunned, one stunned turn is used up.
+    /// </summary>
+    /// <returns>True if the enemy has to skip this turn</returns>
+    public bool ConsumeStunTurn() {
+        if (StunnedTurns <= 0) {
+            return false;
+        }
+        StunnedTurns--;
+        return true;
     }
 
     private void Start() {
@@ -160,6 +185,11 @@ public class EnemyController : EntityController {
 
     override public void Attack() {
         if (isAlive && getStatus() == EntityStatus.Hostile) {
+            // Brace: the hit misses (the component logs it and may answer with a riposte).
+            PlayerAbilities abilities = playerController.GetComponent<PlayerAbilities>();
+            if (abilities != null && abilities.TryConsumeGuard(this)) {
+                return;
+            }
             // Log first: this hit may kill the player, and the Game Over line has to come after it.
             infoTab.HitLogMessage(this, playerController);
             playerController.AdjustHealth(-GetAttackDamage());
