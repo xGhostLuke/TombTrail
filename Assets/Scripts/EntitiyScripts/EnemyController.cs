@@ -28,9 +28,32 @@ public class EnemyController : EntityController {
     /// </summary>
     public int StunnedTurns { get; private set; }
 
+    /// <summary>
+    /// True while the enemy notices the player (in viewing distance or next to them), set by
+    /// <see cref="UpdateAwake"/> every round. Starts asleep.
+    /// </summary>
+    public bool IsAwake { get; private set; }
+
+    // The wake line was given for this enemy already: one enemy announces itself once, however often it falls asleep again.
+    private bool wakeAnnounced;
+
     protected override void Awake() {
         base.Awake();
         infoTab = gameController.infoTab;
+    }
+
+    /// <summary>
+    /// Called once per round for each living enemy with the question whether it notices the player.
+    /// </summary>
+    /// <returns>True if the enemy woke up just now and has not announced it yet: the caller writes the wake line</returns>
+    public bool UpdateAwake(bool noticesPlayer) {
+        bool wokeUp = noticesPlayer && !IsAwake;
+        IsAwake = noticesPlayer;
+        if (!wokeUp || wakeAnnounced) {
+            return false;
+        }
+        wakeAnnounced = true;
+        return true;
     }
 
     /// <summary>

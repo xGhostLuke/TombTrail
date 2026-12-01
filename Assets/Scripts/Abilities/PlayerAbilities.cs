@@ -138,6 +138,27 @@ public class PlayerAbilities : MonoBehaviour {
             reason = ability.displayName + " is not ready (" + remaining + (remaining == 1 ? " turn" : " turns") + ").";
             return false;
         }
+        // A pure heal at full health would waste the turn and the cooldown (Luke, 2026-12-01); same words as the potion.
+        if (IsOnlyHeal(ability)) {
+            PlayerController player = GetComponent<PlayerController>();
+            if (player != null && player.GetHealth() >= player.GetMaxHealth()) {
+                reason = "You are already at full health.";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // True if every effect of the ability heals (Field Dressing); mixed abilities stay usable at full health.
+    private static bool IsOnlyHeal(AbilityDefinition ability) {
+        if (ability.effects == null || ability.effects.Count == 0) {
+            return false;
+        }
+        foreach (AbilityEffect effect in ability.effects) {
+            if (effect.kind != AbilityEffectKind.Heal) {
+                return false;
+            }
+        }
         return true;
     }
 

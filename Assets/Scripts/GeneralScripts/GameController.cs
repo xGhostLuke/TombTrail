@@ -292,13 +292,17 @@ public class GameController : MonoBehaviour {
             if (controller == null || controller.GetHasMovedThisTurn() || !controller.GetIsAlive()) {
                 continue;
             }
+            int distance = GetDistanceToTile(playerPos.x, playerPos.y, controller.GetXY().x, controller.GetXY().y);
+            // Asleep -> awake: the line comes before this enemy's own attack or step.
+            if (controller.UpdateAwake(NoticesPlayer(controller, distance))) {
+                AnnounceWake();
+            }
             // Stunned (Hilt Strike): the turn is lost, no attack and no step.
             if (controller.ConsumeStunTurn()) {
                 controller.SetHasMovedThisTurn(true);
                 continue;
             }
 
-            int distance = GetDistanceToTile(playerPos.x, playerPos.y, controller.GetXY().x, controller.GetXY().y);
             if (distance == 1) {
                 controller.Attack();
             } else if (distance <= controller.GetViewingDistance()) {
@@ -321,13 +325,35 @@ public class GameController : MonoBehaviour {
                 continue;
             }
             Vector2Int enemyPos = controller.GetXY();
-            // A neighbour attacks whatever its viewing distance is (RunEnemyTurn), a stunned one is still in the fight.
+            // A stunned one is still in the fight.
             int distance = GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y);
-            if (distance == 1 || distance <= controller.GetViewingDistance()) {
+            if (NoticesPlayer(controller, distance)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// The one rule for "awake": a neighbour attacks whatever its viewing distance is, anyone else acts within it.
+    /// </summary>
+    private static bool NoticesPlayer(EnemyController enemy, int distance) {
+        return distance == 1 || distance <= enemy.GetViewingDistance();
+    }
+
+    /// <summary>The line for every enemy that wakes up (WRITING.md: one log line).</summary>
+    public const string WakeLine = "Something in the dark turns toward your warmth.";
+
+    /// <summary>The tip after the first wake line of a run (<see cref="RunState.wakeHintShown"/>).</summary>
+    public const string WakeHintLine = "Let them come to you. Strike first, while they still walk.";
+
+    private void AnnounceWake() {
+        infoTab.StandardLogMessage(WakeLine);
+        RunState run = GameSession.Run;
+        if (!run.wakeHintShown) {
+            run.wakeHintShown = true;
+            infoTab.StandardLogMessage(WakeHintLine);
+        }
     }
 
     private SceneExit ExitAt(Vector2Int tile) {
