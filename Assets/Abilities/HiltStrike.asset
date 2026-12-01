@@ -24,3 +24,6 @@ MonoBehaviour:
   - kind: 3
     amount: 5
     targetAbility: {fileID: 0}
+  - kind: 2
+    amount: 2
+    targetAbility: {fileID: 0}
