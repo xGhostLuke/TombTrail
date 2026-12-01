@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4960a53ecd5e5549a15f15a1a91a044, type: 3}
+  m_Name: SkillTree
+  m_EditorClassIdentifier: Assembly-CSharp::SkillTreeDefinition
+  branches:
+  - name: Office Drill
+    nodes:
+    - ability: {fileID: 11400000, guid: e3b3175b86377b8479904817d5548944, type: 2}
+      row: 0
+      column: 1
+      requires: []
+    - ability: {fileID: 11400000, guid: 8da9b9321828f884b9cfdd955be73e77, type: 2}
+      row: 1
+      column: 0
+      requires:
+      - {fileID: 11400000, guid: e3b3175b86377b8479904817d5548944, type: 2}
+    - ability: {fileID: 11400000, guid: 14819b62763c1f74cb8a1a755833bb75, type: 2}
+      row: 1
+      column: 2
+      requires:
+      - {fileID: 11400000, guid: e3b3175b86377b8479904817d5548944, type: 2}
+    - ability: {fileID: 11400000, guid: 69675c1ea26c23544bc87bab6bb314de, type: 2}
+      row: 2
+      column: 1
+      requires:
+      - {fileID: 11400000, guid: 8da9b9321828f884b9cfdd955be73e77, type: 2}
+      - {fileID: 11400000, guid: 14819b62763c1f74cb8a1a755833bb75, type: 2}
+  - name: Ash and Lint
+    nodes:
+    - ability: {fileID: 11400000, guid: d051f3234314ef34db817068d8b9bf5b, type: 2}
+      row: 0
+      column: 4
+      requires: []
+    - ability: {fileID: 11400000, guid: a3eb2339cbdff894c978ade1e5498c7c, type: 2}
+      row: 1
+      column: 3
+      requires:
+      - {fileID: 11400000, guid: d051f3234314ef34db817068d8b9bf5b, type: 2}
+    - ability: {fileID: 11400000, guid: 25abb94eaa4e9b143b1a722279c89fd4, type: 2}
+      row: 1
+      column: 5
+      requires:
+      - {fileID: 11400000, guid: d051f3234314ef34db817068d8b9bf5b, type: 2}
+    - ability: {fileID: 11400000, guid: 29ebb3f694364af47b755a1211c80482, type: 2}
+      row: 2
+      column: 4
+      requires:
+      - {fileID: 11400000, guid: a3eb2339cbdff894c978ade1e5498c7c, type: 2}
+      - {fileID: 11400000, guid: 25abb94eaa4e9b143b1a722279c89fd4, type: 2}
+  startAbilities:
+  - {fileID: 11400000, guid: e3b3175b86377b8479904817d5548944, type: 2}
