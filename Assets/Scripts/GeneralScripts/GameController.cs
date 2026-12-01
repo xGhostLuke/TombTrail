@@ -92,7 +92,8 @@ public class GameController : MonoBehaviour {
 
     private void Update() {
         PlayerAttack();
-        if (Mouse.current.rightButton.wasPressedThisFrame && !IsPointerOverUi()) {
+        // While aiming an ability the right click cancels the aim (AbilityTargeting) and shows no info.
+        if (Mouse.current.rightButton.wasPressedThisFrame && !IsPointerOverUi() && !AbilityTargeting.IsAiming) {
             entityInfoTabScript.SetActive(true);
             GetEntityInfo();
         }
@@ -291,6 +292,11 @@ public class GameController : MonoBehaviour {
             if (controller == null || controller.GetHasMovedThisTurn() || !controller.GetIsAlive()) {
                 continue;
             }
+            // Stunned (Hilt Strike): the turn is lost, no attack and no step.
+            if (controller.ConsumeStunTurn()) {
+                controller.SetHasMovedThisTurn(true);
+                continue;
+            }
 
             int distance = GetDistanceToTile(playerPos.x, playerPos.y, controller.GetXY().x, controller.GetXY().y);
             if (distance == 1) {
@@ -310,12 +316,14 @@ public class GameController : MonoBehaviour {
     public bool AnyEnemyAwake() {
         Vector2Int playerPos = LocatePlayer();
         foreach (GameObject enemy in enemyList) {
-            EnemyController controller = enemy.GetComponent<EnemyController>();
+            EnemyController controller = enemy != null ? enemy.GetComponent<EnemyController>() : null;
             if (controller == null || !controller.GetIsAlive()) {
                 continue;
             }
             Vector2Int enemyPos = controller.GetXY();
-            if (GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y) <= controller.GetViewingDistance()) {
+            // A neighbour attacks whatever its viewing distance is (RunEnemyTurn), a stunned one is still in the fight.
+            int distance = GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y);
+            if (distance == 1 || distance <= controller.GetViewingDistance()) {
                 return true;
             }
         }

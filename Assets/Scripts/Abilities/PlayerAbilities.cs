@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using Scripts;
+
 using UnityEngine;
 
 /// <summary>
@@ -140,13 +142,89 @@ public class PlayerAbilities : MonoBehaviour {
     }
 
     /// <summary>
-    /// Uses an active ability (target is null for <see cref="AbilityTarget.Self"/>). Step 2 runs the effects,
-    /// starts the cooldown, writes the log lines and ends the turn.
+    /// Uses an active ability (target is null for <see cref="AbilityTarget.Self"/>): checks <see cref="CanUse"/>
+    /// and the target, runs the effects, writes the log lines, ends the player's turn (the enemies react, the
+    /// cooldowns tick) and starts the cooldown. A refusal costs no turn and writes the reason to the log.
     /// </summary>
+    /// <remarks>
+    /// Reading of "cooldown 5": after the use the ability is gone for 5 full turns of the player and ready in the
+    /// 6th. The cooldown is set after <see cref="GameController.EndPlayerTurn"/> returned, so the tick of the
+    /// round in which the ability was used (it comes right after the enemies) does not eat into it. For
+    /// <see cref="AbilityDefinition.cooldownOnlyInCombat"/> this also means the round of the use itself never
+    /// counts: only the turns after it do, and only those with an awake enemy. An ability without effects
+    /// (a data error) is refused like a missing target, without a log line for the player.
+    /// </remarks>
     /// <returns>True if the ability was used (the turn is spent)</returns>
     public bool TryUse(AbilityDefinition ability, EnemyController target) {
-        // Step 2.
-        return false;
+        PlayerController player = GetComponent<PlayerController>();
+        GameController game = player != null ? FindGameController() : null;
+        if (game == null || !game.IsMyTurn(TurnOwner.Player)) {
+            return false;
+        }
+        if (!CanUse(ability, out string reason)) {
+            game.infoTab.StandardLogMessage(reason);
+            return false;
+        }
+        if (ability.effects == null || ability.effects.Count == 0) {
+            Debug.LogWarning("Ability '" + ability.id + "' has no effects and cannot be used.", ability);
+            return false;
+        }
+        if (ability.target == AbilityTarget.AdjacentEnemy) {
+            Vector2Int from = player.GetXY();
+            if (target == null || !target.GetIsAlive()
+                || game.GetDistanceToTile(from.x, from.y, target.GetXY().x, target.GetXY().y) != 1) {
+                game.infoTab.StandardLogMessage("No enemy is within reach.");
+                return false;
+            }
+        }
+
+        AbilityEffects.Run(ability, player, ability.target == AbilityTarget.AdjacentEnemy ? target : null, game.infoTab);
+        game.EndPlayerTurn();
+        // After the round, see the remarks: "CD 5" = 5 turns not available, ready in the 6th.
+        Run.SetCooldown(ability.id, GetEffectiveCooldown(ability));
+        RaiseChanged();
+        return true;
+    }
+
+    /// <summary>
+    /// The cooldown of an ability after the learned passives (Drilled Guard, Steady Hands), at least 1.
+    /// This is the number of turns <see cref="TryUse"/> makes it unavailable.
+    /// </summary>
+    public int GetEffectiveCooldown(AbilityDefinition ability) {
+        return ability == null ? 0 : AbilityEffects.EffectiveCooldown(ability, LearnedPassives());
+    }
+
+    /// <summary>Raises the skill points by one (a level up) and tells the bar and the window.</summary>
+    public void AddSkillPoint() {
+        EnsureStartAbilities();
+        Run.skillPoints++;
+        RaiseChanged();
+    }
+
+    /// <summary>The learned abilities that work on their own, in the order they were learned.</summary>
+    private List<AbilityDefinition> LearnedPassives() {
+        EnsureStartAbilities();
+        List<AbilityDefinition> passives = new List<AbilityDefinition>();
+        if (tree == null) {
+            return passives;
+        }
+        foreach (string id in Run.learned) {
+            AbilityDefinition ability = tree.FindAbility(id);
+            if (ability != null && ability.kind == AbilityKind.Passive) {
+                passives.Add(ability);
+            }
+        }
+        return passives;
+    }
+
+    private static GameController FindGameController() {
+        GameObject found = GameObject.FindGameObjectWithTag("GameController");
+        return found != null ? found.GetComponent<GameController>() : null;
+    }
+
+    private static InfoTabsScript FindLog() {
+        GameController game = FindGameController();
+        return game != null ? game.infoTab : null;
     }
 
     /// <summary>Turns left before the ability is ready again, 0 if ready.</summary>
@@ -174,27 +252,76 @@ public class PlayerAbilities : MonoBehaviour {
     // ---- Hooks for the fight (called by EnemyController, PlayerController, GameController) ----
 
     /// <summary>
-    /// An enemy attacks: if Brace is up, it is spent and the hit misses. Step 2 (also logs and the riposte).
+    /// An enemy attacks: if Brace is up, the charge is spent and the hit misses (log line). With Prompt Collection
+    /// the player answers at once with a full weapon blow (same damage as a normal attack, costs no turn).
     /// </summary>
     /// <returns>True if the hit is absorbed and must deal no damage</returns>
     public bool TryConsumeGuard(EnemyController attacker) {
-        // Step 2.
+        if (!Run.guardCharged) {
+            return false;
+        }
+        Run.guardCharged = false;
+        PlayerController player = GetComponent<PlayerController>();
+        InfoTabsScript log = FindLog();
+        string enemyName = attacker != null ? attacker.GetEntityName() : "The enemy";
+        if (log != null) {
+            log.StandardLogMessage(string.Format(AbilityEffects.GuardHitLine, enemyName));
+        }
+        bool riposte = HasEffect(AbilityEffectKind.RiposteOnGuard);
+        if (riposte && player != null && attacker != null && attacker.GetIsAlive()) {
+            if (log != null) {
+                log.StandardLogMessage(string.Format(AbilityEffects.RiposteLine, enemyName));
+                log.HitLogMessage(player, attacker);
+            }
+            attacker.AdjustHealth(-player.GetAttackDamage());
+        }
+        RaiseChanged();
+        return true;
+    }
+
+    private bool HasEffect(AbilityEffectKind kind) {
+        foreach (AbilityDefinition passive in LearnedPassives()) {
+            foreach (AbilityEffect effect in passive.effects) {
+                if (effect.kind == kind) {
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
-    /// <summary>Potion healing after the passives (Bitter Measure). Step 2; until then the heal stays as it is.</summary>
+    /// <summary>Potion healing after the passives (Bitter Measure: +10). A potion that does not heal stays as it is.</summary>
     public int ModifyPotionHeal(int heal) {
-        // Step 2.
-        return heal;
+        return heal > 0 ? heal + AbilityEffects.SumAmount(AbilityEffectKind.PotionBonus, LearnedPassives()) : heal;
     }
 
     /// <summary>
-    /// A deadly hit is about to kill the player: Not Yet Written Off may keep him at 1 health. Step 2.
+    /// A deadly hit is about to kill the player: a learned Not Yet Written Off that is ready keeps him at 1 health,
+    /// logs its line and starts its own cooldown.
     /// </summary>
-    /// <remarks>Virtual only so the playtest (AB1) can probe the "caught" branch of PreventDeath; step 2 may drop it.</remarks>
+    /// <remarks>
+    /// Virtual only so the playtest (AB1) can probe the "caught" branch of PreventDeath. The hit comes from the
+    /// enemy phase of the round, and the tick of that round follows right after it (see <see cref="TryUse"/>),
+    /// so inside the enemy phase the cooldown is set one higher.
+    /// </remarks>
     /// <returns>True if the player survives (the caller sets the health to 1)</returns>
     public virtual bool TryCheatDeath() {
-        // Step 2.
+        foreach (AbilityDefinition passive in LearnedPassives()) {
+            foreach (AbilityEffect effect in passive.effects) {
+                if (effect.kind != AbilityEffectKind.CheatDeath || effect.amount <= 0 || GetRemainingCooldown(passive) > 0) {
+                    continue;
+                }
+                GameController game = FindGameController();
+                bool tickFollows = game != null && game.GetCurrentTurnOwner() == TurnOwner.Enemies;
+                Run.SetCooldown(passive.id, GetEffectiveCooldown(passive) + (tickFollows ? 1 : 0));
+                InfoTabsScript log = FindLog();
+                if (log != null) {
+                    log.StandardLogMessage(AbilityEffects.CheatDeathLine);
+                }
+                RaiseChanged();
+                return true;
+            }
+        }
         return false;
     }
 

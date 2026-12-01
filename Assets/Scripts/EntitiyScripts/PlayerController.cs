@@ -188,7 +188,10 @@ public class PlayerController : EntityController {
             return;
         }
         inventory.RemoveOne(entry);
-        AdjustHealth(potion.GetHealingEffect());
+        // Bitter Measure and friends add to the heal (the player may have no PlayerAbilities in this scene).
+        PlayerAbilities abilities = GetComponent<PlayerAbilities>();
+        int heal = potion.GetHealingEffect();
+        AdjustHealth(abilities != null ? abilities.ModifyPotionHeal(heal) : heal);
         infoTab.StandardLogMessage("You drink " + potion.name + ".");
         gameController.EndPlayerTurn();
     }
@@ -289,7 +292,12 @@ public class PlayerController : EntityController {
         maxHealth += healthPerLevel;
         AdjustHealth(maxHealth);
         // One skill point per level, kept in the run (the player may have no PlayerAbilities in this scene).
-        GameSession.Run.skillPoints++;
+        PlayerAbilities abilities = GetComponent<PlayerAbilities>();
+        if (abilities != null) {
+            abilities.AddSkillPoint(); // also tells the bar and the window
+        } else {
+            GameSession.Run.skillPoints++;
+        }
         infoTab.StandardLogMessage("Level up! You are now level " + level + ", max health " + maxHealth + ".");
         int points = GameSession.Run.skillPoints;
         infoTab.StandardLogMessage("You have " + points + (points == 1 ? " skill point" : " skill points") + ". Press K to learn.");
