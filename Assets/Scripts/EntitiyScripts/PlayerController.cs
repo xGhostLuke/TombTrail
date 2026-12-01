@@ -125,6 +125,15 @@ public class PlayerController : EntityController {
         gameController.GameOver();
     }
 
+    /// <summary>
+    /// A deadly hit may be caught by the ability "Not Yet Written Off". Looked up per death, not cached:
+    /// the component can come later than this script (a scene without abilities yet).
+    /// </summary>
+    protected override bool PreventDeath() {
+        PlayerAbilities abilities = GetComponent<PlayerAbilities>();
+        return abilities != null && abilities.TryCheatDeath();
+    }
+
     public Inventory GetInventory() {
         return inventory;
     }
@@ -279,7 +288,11 @@ public class PlayerController : EntityController {
         // Raise the cap before healing, otherwise the clamp in AdjustHealth cuts the heal off.
         maxHealth += healthPerLevel;
         AdjustHealth(maxHealth);
+        // One skill point per level, kept in the run (the player may have no PlayerAbilities in this scene).
+        GameSession.Run.skillPoints++;
         infoTab.StandardLogMessage("Level up! You are now level " + level + ", max health " + maxHealth + ".");
+        int points = GameSession.Run.skillPoints;
+        infoTab.StandardLogMessage("You have " + points + (points == 1 ? " skill point" : " skill points") + ". Press K to learn.");
         infoTab.ShowInteractionlog();
     }
 }

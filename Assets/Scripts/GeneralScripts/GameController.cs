@@ -39,6 +39,7 @@ public class GameController : MonoBehaviour {
     public InfoTabsScript infoTab;
     public DialogueWindowScript dialogueWindow; // Optional: a scene without villagers needs none.
     [SerializeField] private TradeWindowScript tradeWindow; // Optional: only a scene with a merchant has one.
+    [SerializeField] private SkillTreeWindowScript skillTreeWindow; // Optional: wired into the scenes in a later step.
 
     [SerializeField] private EntityInfoTabScript entityInfoTabScript;
     [SerializeField] private GameObject itemsOnTile;
@@ -223,7 +224,8 @@ public class GameController : MonoBehaviour {
     /// </summary>
     public bool IsMyTurn(TurnOwner owner) {
         bool inConversation = ( dialogueWindow != null && dialogueWindow.BlocksPlayer() )
-            || ( tradeWindow != null && tradeWindow.BlocksPlayer() );
+            || ( tradeWindow != null && tradeWindow.BlocksPlayer() )
+            || ( skillTreeWindow != null && skillTreeWindow.BlocksPlayer() );
         return !isGameOver && !isLeavingScene && !inConversation && currentTurnOwner == owner;
     }
 
@@ -267,6 +269,11 @@ public class GameController : MonoBehaviour {
         if (isGameOver) {
             return;
         }
+        // Cooldowns run down once per round, after the enemies reacted (the player may have no abilities in this scene).
+        PlayerAbilities abilities = playerController.GetComponent<PlayerAbilities>();
+        if (abilities != null) {
+            abilities.TickCooldowns(AnyEnemyAwake());
+        }
         roundNumber++;
         currentTurnOwner = TurnOwner.Player;
     }
@@ -293,6 +300,26 @@ public class GameController : MonoBehaviour {
             }
             controller.SetHasMovedThisTurn(true);
         }
+    }
+
+    /// <summary>
+    /// True if a living enemy is within its viewing distance of the player: the same check as
+    /// <see cref="RunEnemyTurn"/>, so an enemy that would act this round is awake. Cooldowns of abilities
+    /// that only run in combat count only then (waiting is no rest).
+    /// </summary>
+    public bool AnyEnemyAwake() {
+        Vector2Int playerPos = LocatePlayer();
+        foreach (GameObject enemy in enemyList) {
+            EnemyController controller = enemy.GetComponent<EnemyController>();
+            if (controller == null || !controller.GetIsAlive()) {
+                continue;
+            }
+            Vector2Int enemyPos = controller.GetXY();
+            if (GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y) <= controller.GetViewingDistance()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private SceneExit ExitAt(Vector2Int tile) {
@@ -379,7 +406,8 @@ public class GameController : MonoBehaviour {
 
     private void PlayerAttack() { //This is here for now, should be in the PlayerController tho. Update idk maybe this should stay here
         int attackDistance = 1;
-        if (!IsMyTurn(TurnOwner.Player) || !Mouse.current.leftButton.wasPressedThisFrame || IsPointerOverUi()) {
+        // While aiming an ability the click chooses the target and is no attack.
+        if (AbilityTargeting.IsAiming || !IsMyTurn(TurnOwner.Player) || !Mouse.current.leftButton.wasPressedThisFrame || IsPointerOverUi()) {
             return;
         }
         Vector2Int hovered = GetTileHoveredByMouse();
