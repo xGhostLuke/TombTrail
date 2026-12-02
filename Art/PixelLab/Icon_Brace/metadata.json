@@ -1,0 +1,22 @@
+{
+  "tool": "create_image_pixflux",
+  "width": 32,
+  "height": 32,
+  "view": "side",
+  "direction": "south",
+  "outline": "single color black outline",
+  "no_background": true,
+  "color_image": "icon ramp (15 colours from Art/Palette.png): #0e0c0c #2a2a3a #414859 #b6cbcf #cae6f5 #483b3a #683d28 #7d5731 #aa8d7a #d3bfa9 #8f4029 #62232f #da4e38 #facb3e #8156aa",
+  "init_image": null,
+  "shading_detail": "not set",
+  "files": [
+    "brace.png"
+  ],
+  "job_id": "51bfca51-0235-40be-af1d-712475591d3c",
+  "asset_id": "2df77817-b712-55b7-a4a1-bdc1f9b6be18",
+  "description": "game item icon of a single dented round iron shield seen from the front, a small red plume behind its top edge, nothing else, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, no dithering, hard transparent edges",
+  "cost_generations": 2,
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2",
+  "note": "Attempt 1 (c27360aa-bff4-4954-b429-34d8c12d36bd, asset 256a4e79-3606-51cc-8a12-8fe56c691ef2, view high top-down, full 50-colour Palette.png as color_image, prompt 'a dented round iron guard raised against a blow, red plume behind') failed: drew a knight figure, noisy; saved as attempt1_fullpalette_failed.png"
+}

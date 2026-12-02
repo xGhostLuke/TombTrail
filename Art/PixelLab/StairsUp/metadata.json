@@ -1,0 +1,23 @@
+{
+  "tool": "create_image_pixflux",
+  "files": [
+    "stairs_up.png"
+  ],
+  "job_id": "0f08b4c6-1632-457e-96d3-e531d461bc2a",
+  "asset_id": "cde62da0-d4b3-50e2-a18e-760a446307ae",
+  "params": {
+    "width": 32,
+    "height": 32,
+    "view": "high top-down",
+    "outline": "lineless",
+    "no_background": false,
+    "init_image": "Assets/Sprites/Placeholders/StairsUp.png",
+    "init_image_strength": 250,
+    "color_image": "6-colour ramp #3b3332 #483b3a #775c55 #aa8d7a #d3bfa9 #0e0c0c"
+  },
+  "description": "flat stone staircase going up seen from above, filling the whole square edge to edge, four pale grey stone steps each lighter than the one below, a pale shaft of daylight on the top step, rough cave rock frame, one small pale up arrow scratched into the lowest step, even coverage, no vignette, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones, no gradients",
+  "cost_generations": 1,
+  "colors_used": 6,
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2"
+}

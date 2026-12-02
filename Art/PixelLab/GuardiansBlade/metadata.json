@@ -1,0 +1,23 @@
+{
+  "tool": "create_image_pixflux",
+  "files": [
+    "guardians_blade.png"
+  ],
+  "job_id": "774ee9a0-cf0c-4e98-8fef-8ea367114b9d",
+  "asset_id": "a22186ee-1db3-53cf-b482-4bae6cb530a5",
+  "params": {
+    "width": 32,
+    "height": 64,
+    "view": "side",
+    "direction": "south",
+    "outline": "single color black outline",
+    "no_background": true,
+    "color_image": "8-colour ramp #414859 #b6cbcf #cae6f5 #8f4029 #683d28 #7d5731 #facb3e #0e0c0c"
+  },
+  "description": "a short broad steel sword pointing straight up, pale steel blade with a lit left edge and a darker right edge, small notches along the edge, a gold-bronze crossguard, a worn brown leather grip, a small bronze pommel, centred in the frame, hard transparent edges, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones, no gradients",
+  "cost_generations": 1,
+  "colors_used": 8,
+  "note": "pixflux delivered 32x64 directly, no 32x32 fallback needed",
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2"
+}

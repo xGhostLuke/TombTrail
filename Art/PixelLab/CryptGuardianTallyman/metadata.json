@@ -1,0 +1,22 @@
+{
+  "tool": "create_character",
+  "character_id": "8667ca8a-26e2-457e-9476-ba0fe3098e40",
+  "job_id": "a4decdba-3f9c-481d-8154-b9267bd97eef",
+  "files": [
+    "rotations/<direction>.png x8"
+  ],
+  "params": {
+    "mode": "v3",
+    "size": 32,
+    "view": "high top-down",
+    "n_directions": 8,
+    "outline": "single color black outline",
+    "name": "CryptGuardian Tallyman"
+  },
+  "description": "a gaunt dead tallyman in a tattered dark hooded robe, hollow eye sockets glowing dull red, holding a rotted open ledger in one hand and a long quill like a spear in the other, a ring of iron tally rings hanging from the belt, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, cool desaturated bone and dark rust with one dull red accent, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges",
+  "cost_generations": 2,
+  "colors_per_direction": "28-38",
+  "note": "Variant instead of CryptGuardian; the tail after idle pose copied from the Gruftwaechter description.",
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2"
+}
