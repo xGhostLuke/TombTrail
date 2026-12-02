@@ -1,0 +1,2 @@
+# Shell-Skripte brauchen LF, sonst bricht Bash an  ab (core.autocrlf=true)
+*.sh text eol=lf
