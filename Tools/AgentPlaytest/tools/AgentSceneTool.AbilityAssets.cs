@@ -64,7 +64,8 @@ public static partial class AgentSceneTool {
     /// <summary>
     /// Builds the eight ability assets, Assets/Abilities/SkillTree.asset and the placeholder icons
     /// (Assets/Sprites/Abilities/&lt;File&gt;.png, 32x32). Repeatable: existing assets and icons are updated in place, GUIDs stay.
-    /// An existing PNG is kept (a real PixelLab icon may have replaced it); set AGENT_ICONS_FORCE=1 to redraw all placeholders.
+    /// Since 2026-12-02 the PNGs in Assets/Sprites/Abilities are the PixelLab icons (palette-reduced, Art/PixelLab/Icon_*): an existing PNG is always kept,
+    /// the letter placeholder is only the fallback if a file is missing. AGENT_ICONS_FORCE=1 redraws all placeholders over the real icons: do not use it.
     /// Touches no scene.
     /// </summary>
     public static void BuildAbilityAssets() {

@@ -11,7 +11,7 @@ PrefabInstance:
     - target: {fileID: 995640002725850720, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: a2947f1e0c72d99479fd2d4f172442ac, type: 3}
+      objectReference: {fileID: 21300000, guid: 7d8729c67fe616c448e989517d3278a3, type: 3}
     - target: {fileID: 1302081364919687156, guid: 6be093826fb0b754ab806361541d5183, type: 3}
       propertyPath: m_Name
       value: CryptGuardian

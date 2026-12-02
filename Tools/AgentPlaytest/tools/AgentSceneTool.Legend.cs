@@ -19,8 +19,13 @@ public static partial class AgentSceneTool {
     private const string StairsDownPrefabPath = "Assets/Prefabs/StairsDown.prefab";
     private const string StairsUpPrefabPath = "Assets/Prefabs/StairsUp.prefab";
     private const string CryptGuardianPrefabPath = "Assets/Prefabs/CryptGuardian.prefab";
-    private const string StairsDownSpritePath = "Assets/Sprites/Placeholders/StairsDown.png";
-    private const string StairsUpSpritePath = "Assets/Sprites/Placeholders/StairsUp.png";
+    // PixelLab art (reduced to the palette with Tools/Art/reduce_to_palette.py); the flat placeholders are only the fallback if a file is missing.
+    private const string StairsDownSpritePath = "Assets/Sprites/Tiles/StairsDown.png";
+    private const string StairsUpSpritePath = "Assets/Sprites/Tiles/StairsUp.png";
+    private const string StairsDownPlaceholderPath = "Assets/Sprites/Placeholders/StairsDown.png";
+    private const string StairsUpPlaceholderPath = "Assets/Sprites/Placeholders/StairsUp.png";
+    private const string CryptGuardianSpritePath = "Assets/Sprites/Characters/CryptGuardian.png";
+    private const string GuardianBladeSpritePath = "Assets/Sprites/Items/GuardianBlade.png";
     private const string GuardianBladePath = "Assets/Items/GuardianBlade.asset";
     private const string SkeletonSpritePath = "Assets/Sprites/basic asset pack/Basic Undead Animations/Decrepit Bones/DecrepitBones.png";
     private const string OpenWorldTestScenePath = "Assets/__AgentTemp/OpenWorldTest.unity";
@@ -34,6 +39,7 @@ public static partial class AgentSceneTool {
     /// Runs again without harm: existing assets are updated in place, so their GUIDs stay.
     /// </summary>
     public static void BuildOpenWorldLegend() {
+        ImportDungeonArt();
         foreach (string name in TileNames) ConfigureTileTexture(TilePlaceholderFolder + "/" + name + ".png");
         if (!AssetDatabase.IsValidFolder(TileAssetFolder)) AssetDatabase.CreateFolder("Assets/Maps", "Tiles");
 
@@ -51,8 +57,8 @@ public static partial class AgentSceneTool {
         GameObject skeleton = SkeletonPrefab(bat);
         GameObject ringBat = RingBatPrefab(bat);
         // Plan "Szenenwechsel und Dungeons" step 4: stairs (SceneExit) and the crypt guardian placeholder.
-        GameObject stairsDown = StairsPrefab(StairsDownPrefabPath, bat, "dungeon1_down", "Dungeon1", "dungeon1_up", StairsDownSpritePath);
-        GameObject stairsUp = StairsPrefab(StairsUpPrefabPath, bat, "dungeon1_up", "OpenWorld", "dungeon1_down", StairsUpSpritePath);
+        GameObject stairsDown = StairsPrefab(StairsDownPrefabPath, bat, "dungeon1_down", "Dungeon1", "dungeon1_up", StairsDownSpritePath, StairsDownPlaceholderPath);
+        GameObject stairsUp = StairsPrefab(StairsUpPrefabPath, bat, "dungeon1_up", "OpenWorld", "dungeon1_down", StairsUpSpritePath, StairsUpPlaceholderPath);
         GameObject guardian = CryptGuardianPrefab(skeleton);
 
         MapLegend legend = AssetDatabase.LoadAssetAtPath<MapLegend>(OpenWorldLegendPath);
@@ -255,13 +261,39 @@ public static partial class AgentSceneTool {
     }
 
     /// <summary>
-    /// Stairs into another scene: SceneExit with its ids, a flat placeholder sprite (Placeholders/StairsDown.png, StairsUp.png, wave C step 9) on the
-    /// Entities layer one step below the figures, so the fog hides it. Saved again on every run: the GUID stays, the
-    /// values follow this code. Plan step 9 replaces the sprite.
+    /// Import settings (STYLE.md section 6) for the PixelLab sprites of the dungeon (stairs, crypt guardian, Guardian's Blade) that sit in the
+    /// project, and the new sprite on GuardianBlade.asset. Files that are missing are skipped; the callers fall back to the placeholders.
+    /// Repeatable, the GUIDs stay. The ability icons are not touched here: BuildAbilityAssets keeps an existing PNG.
     /// </summary>
-    private static GameObject StairsPrefab(string path, GameObject bat, string exitId, string targetScene, string targetExitId, string spritePath) {
+    private static void ImportDungeonArt() {
+        foreach (string path in new[] { StairsDownSpritePath, StairsUpSpritePath, CryptGuardianSpritePath, GuardianBladeSpritePath }) {
+            if (!System.IO.File.Exists(path)) {
+                Debug.Log("[TOOL] skipped, missing: " + path);
+                continue;
+            }
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            ConfigureTexture(path, SpriteImportMode.Single);
+        }
+        var bladeSprite = AssetDatabase.LoadAssetAtPath<Sprite>(GuardianBladeSpritePath);
+        var blade = AssetDatabase.LoadAssetAtPath<ItemObject>(GuardianBladePath);
+        if (bladeSprite != null && blade != null) {
+            var so = new SerializedObject(blade);
+            so.FindProperty("ItemSprite").objectReferenceValue = bladeSprite;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(blade);
+            AssetDatabase.SaveAssets();
+        }
+    }
+
+    /// <summary>
+    /// Stairs into another scene: SceneExit with its ids, the PixelLab sprite (Tiles/StairsDown.png, StairsUp.png; the flat placeholders in Placeholders/ only if
+    /// the file is missing) on the Entities layer one step below the figures, so the fog hides it. Saved again on every run: the GUID stays,
+    /// the values follow this code.
+    /// </summary>
+    private static GameObject StairsPrefab(string path, GameObject bat, string exitId, string targetScene, string targetExitId, string spritePath, string fallbackPath) {
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
-        if (sprite == null) throw new Exception("Stairs placeholder sprite missing: " + spritePath);
+        if (sprite == null) sprite = AssetDatabase.LoadAssetAtPath<Sprite>(fallbackPath);
+        if (sprite == null) throw new Exception("Stairs sprite missing: " + spritePath + " and " + fallbackPath);
         var batRenderer = bat.GetComponent<SpriteRenderer>();
         var go = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
         var renderer = go.AddComponent<SpriteRenderer>();
@@ -287,8 +319,10 @@ public static partial class AgentSceneTool {
     private static GameObject CryptGuardianPrefab(GameObject skeleton) {
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(skeleton);
         instance.name = "CryptGuardian";
-        // Story step 9/10: the PixelLab Tallyman (Characters/Tallyman.png, ImportStoryArt) replaces the red-tinted skeleton.
-        var tallyman = AssetDatabase.LoadAssetAtPath<Sprite>(TallymanSpritePath);
+        // The PixelLab Gruftwaechter (Characters/CryptGuardian.png, south view, palette-reduced) replaces the red-tinted skeleton.
+        // Fallback if the file is missing: the Tallyman of the story art, then the red tint.
+        var tallyman = AssetDatabase.LoadAssetAtPath<Sprite>(CryptGuardianSpritePath);
+        if (tallyman == null) tallyman = AssetDatabase.LoadAssetAtPath<Sprite>(TallymanSpritePath);
         if (tallyman != null) {
             instance.GetComponent<SpriteRenderer>().sprite = tallyman;
             instance.GetComponent<SpriteRenderer>().color = Color.white;
