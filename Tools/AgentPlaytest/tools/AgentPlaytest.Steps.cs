@@ -54,6 +54,7 @@ public partial class AgentPlaytest {
         AddSkillTreeSteps(d); // AgentPlaytest.SkillTree.cs (plan Fähigkeiten, step 4): AB4
         AddFullRunSteps(d); // AgentPlaytest.FullRun.cs (plan Fähigkeiten, step 6): DG6 on OpenWorld
         AddWakeHintSteps(d); // AgentPlaytest.WakeHint.cs (plan Fähigkeiten, step 8): AB5
+        AddXpBarSteps(d); // AgentPlaytest.XpBar.cs (XP bar, 2026-12-02): SC8 on OpenWorld
         // Turn timing on Level1, the reference for the open world (plan step 6).
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AGENT_SCENE"))) d["T0 Zugdauer"] = T0Turns;
         AddUiSteps(d); // AgentPlaytest.UI.cs (S11): OW9 on OpenWorld, U0 on Level1

@@ -67,6 +67,7 @@ public static partial class AgentSceneTool {
         ApplyStory(); // story step 9: Oswin [seam, ring], Fenn, the new villagers, letter and trade window (AgentSceneTool.Story.cs)
         ApplyRingReward(); // the ring quest pays the Broken Sword (AgentSceneTool.Quests.cs)
         WireAbilities(); // abilities step 7: PlayerAbilities, ability bar and skill tree window (AgentSceneTool.Abilities.cs)
+        WireXpBar(); // XP bar under the hearts (AgentSceneTool.XpBar.cs)
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");

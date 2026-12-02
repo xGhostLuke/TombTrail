@@ -64,6 +64,8 @@ public partial class AgentPlaytest {
         if (hearts.Length > 0) CheckDrawn("Erstes Herz (oben links)", hearts.OrderBy(h => ScreenRect(h.rectTransform).xMin).First());
         var box = canvas.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == "WeoponBox");
         CheckDrawn("Item-Feld WeoponBox (unten links)", box);
+        var xpBar = canvas.GetComponentInChildren<XpBarScript>(true);
+        CheckDrawn("XP-Leiste unter den Herzen", xpBar == null ? null : XpBarFrame(xpBar));
 
         if (talk) {
             TeleportPlayerWithCamera(OwNextToTraveler);
