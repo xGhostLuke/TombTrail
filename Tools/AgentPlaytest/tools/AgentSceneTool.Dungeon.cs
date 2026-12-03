@@ -84,6 +84,7 @@ public static partial class AgentSceneTool {
         ToolCheck("Build Settings: Level1, OpenWorld, Dungeon1", paths.SequenceEqual(new[] { ScenePath, OpenWorldScenePath, DungeonScenePath }), string.Join(" | ", paths));
 
         WireAbilities(); // abilities step 7: Dungeon1 is rebuilt in place and has to keep the abilities (AgentSceneTool.Abilities.cs)
+        WireXpBar(); // XP bar under the hearts (AgentSceneTool.XpBar.cs)
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");
         AssetDatabase.SaveAssets();

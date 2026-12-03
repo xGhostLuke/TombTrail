@@ -1,0 +1,22 @@
+{
+  "tool": "create_image_pixflux",
+  "width": 32,
+  "height": 32,
+  "view": "side",
+  "direction": "south",
+  "outline": "single color black outline",
+  "no_background": true,
+  "color_image": "icon ramp (15 colours from Art/Palette.png): #0e0c0c #2a2a3a #414859 #b6cbcf #cae6f5 #483b3a #683d28 #7d5731 #aa8d7a #d3bfa9 #8f4029 #62232f #da4e38 #facb3e #8156aa",
+  "init_image": null,
+  "shading_detail": "not set",
+  "files": [
+    "not_yet_written_off.png"
+  ],
+  "job_id": "141ba401-9dc3-4705-8822-633ea710e68f",
+  "asset_id": "28823e38-f59d-5812-84c2-d54d73ad4cb0",
+  "description": "game item icon of a cracked grey lead seal with a closed eye engraved on it, a faint pale violet ember glowing inside the crack, nothing else, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones on the main material, no gradients, no dithering, hard transparent edges",
+  "cost_generations": 1,
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2",
+  "note": "Prompt-Kern aus TombTrail Faehigkeiten.md erweitert um 'game item icon ... nothing else' (Motiv klarer); Rampe statt voller Palette, weil die volle Palette bei Brace Rauschen erzeugte."
+}

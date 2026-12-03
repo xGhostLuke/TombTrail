@@ -1,0 +1,21 @@
+{
+  "tool": "create_character",
+  "character_id": "05b9b331-d3ab-4cb3-aa4c-bfaf6ebd6153",
+  "job_id": "77063b17-3bdb-4255-9f23-68fffb2e2b54",
+  "files": [
+    "rotations/<direction>.png x8"
+  ],
+  "params": {
+    "mode": "v3",
+    "size": 32,
+    "view": "high top-down",
+    "n_directions": 8,
+    "outline": "single color black outline",
+    "name": "CryptGuardian"
+  },
+  "description": "a hulking skeleton guardian in rusted plate armour with a cracked horned helm, hollow eye sockets glowing dull red, holding a notched greatsword, broader and darker than an ordinary skeleton, stocky, about four heads tall, idle pose, dark fantasy dungeon crawler, cool desaturated bone and dark rust with one dull red accent, light from the top left, crisp pixels, 1 px dark outline, hard transparent edges",
+  "cost_generations": 2,
+  "colors_per_direction": "47-56",
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2"
+}

@@ -275,6 +275,21 @@ public class PlayerController : EntityController {
         }
     }
 
+    /// <summary>The current level, 1 at the start of a run.</summary>
+    public int GetLevel() {
+        return level;
+    }
+
+    /// <summary>The XP gathered towards the next level (starts again at 0 after a level up, the rest carries over).</summary>
+    public int GetXp() {
+        return xp;
+    }
+
+    /// <summary>The XP the next level needs; doubles with every level up.</summary>
+    public int GetXpToNextLevel() {
+        return xpToNextLevel;
+    }
+
     public void AddXp(int amount) {
         xp += amount;
         infoTab.StandardLogMessage("Gained " + amount + " XP (" + xp + "/" + xpToNextLevel + ").");

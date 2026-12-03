@@ -1,0 +1,29 @@
+{
+  "tool": "create_image_pixflux",
+  "files": [
+    "stairs_down.png (used, attempt 2)",
+    "attempt1_strength120.png (failed: stripes only, no frame, no arrow)"
+  ],
+  "job_id": "0480b1db-568b-4ecc-880d-4aa7653e42ec",
+  "asset_id": "88f48af2-44c5-5010-9052-f843922519d8",
+  "attempt1": {
+    "job_id": "c44ba687-a610-4f53-a1b4-2f7e5eb0708b",
+    "asset_id": "007278c4-2d1f-5ebc-8164-51f913150ade",
+    "init_image_strength": 120
+  },
+  "params": {
+    "width": 32,
+    "height": 32,
+    "view": "high top-down",
+    "outline": "lineless",
+    "no_background": false,
+    "init_image": "Assets/Sprites/Placeholders/StairsDown.png",
+    "init_image_strength": 250,
+    "color_image": "6-colour ramp #38262d #4c2a28 #683d28 #7d5731 #aa8d7a #0e0c0c"
+  },
+  "description": "flat stone staircase going down into darkness seen from above, filling the whole square edge to edge, four worn dark brown steps each darker than the one above, a thin lit edge on every step, rough cave rock frame around a black opening, one small pale down arrow scratched into the top step, even coverage, no vignette, dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels, three to four tones, no gradients",
+  "cost_generations": 2,
+  "colors_used": 6,
+  "created_at": "2026-12-02",
+  "source": "PixelLab MCP, Auftrag O-2026-12-02-b S2"
+}
