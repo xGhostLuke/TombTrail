@@ -41,6 +41,7 @@ public partial class AgentPlaytest {
         AddQuestSteps(d);
         AddMapSteps(d);
         AddMeasureSteps(d); // AgentPlaytest.Measure.cs (plan Kartensystem, step 1): KS1, only with AGENT_KS=1 (RunMeasure)
+        AddWorldMapSteps(d); // AgentPlaytest.WorldMap.cs (plan Kartensystem, step 2): KS2, only with filter KS2 (RunWorldMap)
         AddCameraSteps(d);
         AddOpenWorldSteps(d);
         AddSessionSteps(d); // AgentPlaytest.Session.cs (plan scenes and dungeons, steps 1-3): SC1-SC3 on OpenWorld
@@ -79,10 +80,10 @@ public partial class AgentPlaytest {
     private IEnumerator S8LogOverflow() {
         yield return KillBat2();
         yield return Press(Key.D);
-        for (int i = 0; i < 23; i++) yield return Click(new Vector2Int(7, 2));
+        for (int i = 0; i < 23; i++) yield return Click(Old(7, 2));
         yield return Press(Key.S);
         yield return Press(Key.S);
-        Check("Neben dem Bewohner", P.GetXY() == new Vector2Int(6, 4), P.GetXY().ToString());
+        Check("Neben dem Bewohner", P.GetXY() == Old(6, 4), P.GetXY().ToString());
         yield return Press(Key.E);
         yield return Press(Key.Digit1);
         Check("Annahme steht im Log", LogText.Contains("Quest accepted"));
@@ -101,8 +102,8 @@ public partial class AgentPlaytest {
             var w = GC.TileToWorldCoordinate(e.GetXY().x, e.GetXY().y);
             Check(name + " am Start nicht in Sicht auf " + e.GetXY(), map.GetTile(new Vector3Int(w.x - 1, w.y, 0)) != tiles[2]);
         }
-        Check("Bewohner auf (5,4)", GC.GetTileValue(5, 4) == TileValue.Npc);
-        Check("Spieler auf (5,2)", P.GetXY() == new Vector2Int(5, 2));
+        Check("Bewohner auf (5,4)", TileAt(Old(5, 4)) == TileValue.Npc);
+        Check("Spieler auf (5,2)", P.GetXY() == Old(5, 2));
         for (int i = 0; i < 15; i++) yield return Press(Key.Space);
         Check("15x Leertaste ohne Treffer", P.GetHealth() == 50, "hp " + P.GetHealth());
     }
@@ -181,8 +182,8 @@ public partial class AgentPlaytest {
         entry.PressedOnListElement();
         yield return Frames(3);
         Check("Ring getragen", Has(ring));
-        yield return WalkTo(new Vector2Int(5, 3));
-        Check("Zurück beim Bewohner", P.GetXY() == new Vector2Int(5, 3), P.GetXY().ToString());
+        yield return WalkTo(Old(5, 3));
+        Check("Zurück beim Bewohner", P.GetXY() == Old(5, 3), P.GetXY().ToString());
         yield return Press(Key.E);
         Check("Abgegeben, Level 2", TheQuest.state == QuestState.Done && (int)F(P, "level") == 2 && !Has(ring));
         Check("Volle Leben nach Level-up, sechs Herzen", P.GetHealth() == 60 && Hearts == 6, P.GetHealth() + "/" + P.GetMaxHealth() + " Herzen " + Hearts);
@@ -356,17 +357,17 @@ public partial class AgentPlaytest {
 
 
     private IEnumerator S7Npc() {
-        var npcPos = new Vector2Int(5, 4);
-        Check("Feld ist Npc", GC.GetTileValue(5, 4) == TileValue.Npc, GC.GetTileValue(5, 4).ToString());
+        var npcPos = Old(5, 4);
+        Check("Feld ist Npc", TileAt(Old(5, 4)) == TileValue.Npc, TileAt(Old(5, 4)).ToString());
         var npc = Npc("Villager");
-        Check("Figur steht auf dem Feld", (Vector3)GC.TileToWorldCoordinate(5, 4) == npc.transform.position, npc.transform.position.ToString());
+        Check("Figur steht auf dem Feld", (Vector3)GC.TileToWorldCoordinate(Old(5, 4).x, Old(5, 4).y) == npc.transform.position, npc.transform.position.ToString());
         yield return Press(Key.S);
-        Check("S führt auf (5,3)", P.GetXY() == new Vector2Int(5, 3), P.GetXY().ToString());
+        Check("S führt auf (5,3)", P.GetXY() == Old(5, 3), P.GetXY().ToString());
         int hp = P.GetHealth(), round = GC.GetRoundNumber();
         yield return Press(Key.S);
-        Check("Weiteres S blockiert ohne Kosten", P.GetXY() == new Vector2Int(5, 3) && P.GetHealth() == hp && GC.GetRoundNumber() == round, P.GetXY() + " hp " + P.GetHealth() + " Runde " + GC.GetRoundNumber());
+        Check("Weiteres S blockiert ohne Kosten", P.GetXY() == Old(5, 3) && P.GetHealth() == hp && GC.GetRoundNumber() == round, P.GetXY() + " hp " + P.GetHealth() + " Runde " + GC.GetRoundNumber());
         yield return Click(npcPos);
-        Check("Linksklick greift nicht an, kostet nichts", GC.GetTileValue(5, 4) == TileValue.Npc && P.GetHealth() == hp && GC.GetRoundNumber() == round);
+        Check("Linksklick greift nicht an, kostet nichts", TileAt(Old(5, 4)) == TileValue.Npc && P.GetHealth() == hp && GC.GetRoundNumber() == round);
         yield return Click(npcPos, MouseButton.Right);
         yield return Frames(2);
     }
@@ -379,7 +380,7 @@ public partial class AgentPlaytest {
         go.name = "FreshBat";
         var bat = go.GetComponent<EnemyController>();
         // Not (5,6) as in the plan: the villager on (5,4) now stands in that path.
-        var spawn = new[] { new Vector2Int(6, 4), new Vector2Int(6, 3) }.First(t => GC.IsTileEmpty(t.x, t.y));
+        var spawn = new[] { Old(6, 4), Old(6, 3) }.First(t => GC.IsTileEmpty(t.x, t.y));
         SetF(bat, "x", spawn.x);
         SetF(bat, "y", spawn.y);
         SetF(GC, "enemyList", ((GameObject[])F(GC, "enemyList")).Concat(new[] { go }).ToArray());
@@ -469,7 +470,7 @@ public partial class AgentPlaytest {
         Check("Treffer vor Game-Over-Zeile", hit >= 0 && over > hit, log.Replace("\n", " / "));
         var before = P.GetXY();
         yield return Press(Key.W);
-        yield return Click(new Vector2Int(6, 2));
+        yield return Click(Old(6, 2));
         Check("Nach Tod tut WASD nichts", P.GetXY() == before);
         Check("Bat (2) nach Tod unversehrt", Enemy("Bat (2)").GetHealth() == 10, "hp " + Enemy("Bat (2)").GetHealth());
         var w = FindAnyObjectByType<GameOverWindowScript>();
@@ -487,15 +488,15 @@ public partial class AgentPlaytest {
 
     private IEnumerator S2Dummie() {
         int hp = P.GetHealth(), round = GC.GetRoundNumber();
-        yield return Click(new Vector2Int(7, 2));
+        yield return Click(Old(7, 2));
         Check("Klick auf Abstand 2 kostet nichts", GC.GetRoundNumber() == round && P.GetHealth() == hp, "Runde " + GC.GetRoundNumber() + " hp " + P.GetHealth());
     }
 
     private IEnumerator S2BatHits() {
         var bat = Enemy("Bat (2)");
-        yield return Click(new Vector2Int(6, 2));
+        yield return Click(Old(6, 2));
         Check("Nach Treffer 1 lebt Bat mit 5", bat.GetIsAlive() && bat.GetHealth() == 5, "hp " + bat.GetHealth());
-        yield return Click(new Vector2Int(6, 2));
+        yield return Click(Old(6, 2));
         Check("Nach Treffer 2 tot", !bat.GetIsAlive());
     }
 
