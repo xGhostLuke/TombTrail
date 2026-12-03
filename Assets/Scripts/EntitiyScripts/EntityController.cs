@@ -95,12 +95,17 @@ public abstract class EntityController : MonoBehaviour {
             gameController.SetTile(x, y, type);
             UpdatePosition(x, y);
             hasMovedThisTurn = true;
+            OnTileChanged();
             //gameController.PrintTilesArray();
 
             if (type == TileValue.Player) {
                 gameController.EndPlayerTurn();
             }
         }
+    }
+
+    /// <summary>Called after every step to another tile (the one place where figures change their tile).</summary>
+    protected virtual void OnTileChanged() {
     }
 
     public void SetHasMovedThisTurn(bool b) {

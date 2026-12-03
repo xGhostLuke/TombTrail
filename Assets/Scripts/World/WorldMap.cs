@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using Scripts;
@@ -5,17 +6,32 @@ using Scripts;
 using UnityEngine;
 
 /// <summary>
-/// The tiles of a chunk. A place without a tile (outside the map, or not filled yet) is null.
-/// Later steps add the terrain symbols, the enemy register and the chunk state here.
+/// The tiles of a chunk and the register of the enemies standing in it. A place without a tile (outside the map,
+/// or not filled yet) is null. Later steps add the terrain symbols and the chunk state here.
 /// </summary>
 public sealed class WorldChunk {
     private readonly Tiles[] tiles = new Tiles[ChunkCoord.Size * ChunkCoord.Size];
+    private readonly List<EnemyController> enemies = new List<EnemyController>();
 
     public WorldChunk(ChunkCoord coord) {
         Coord = coord;
     }
 
     public ChunkCoord Coord { get; }
+
+    /// <summary>
+    /// The living enemies whose tile lies in this chunk, in the order they came in. Only <see cref="WorldMap"/> changes it
+    /// (<see cref="WorldMap.PlaceEnemy"/>, <see cref="WorldMap.RemoveEnemy"/>).
+    /// </summary>
+    public IReadOnlyList<EnemyController> Enemies => enemies;
+
+    internal void AddEnemy(EnemyController enemy) {
+        enemies.Add(enemy);
+    }
+
+    internal void RemoveEnemy(EnemyController enemy) {
+        enemies.Remove(enemy);
+    }
 
     /// <summary>Number of places that have a tile.</summary>
     public int TileCount { get; private set; }
@@ -103,6 +119,84 @@ public sealed class WorldMap {
         if (tile != null) {
             Grow(p);
         }
+    }
+
+    // ---- enemy register (step 3b): every living enemy stands in the register of the chunk of its tile ----
+
+    private sealed class EnemyEntry {
+        public WorldChunk chunk;
+        public int order; // place in the turn order: the order of registration, kept for good
+    }
+
+    private readonly Dictionary<EnemyController, EnemyEntry> enemyEntries = new Dictionary<EnemyController, EnemyEntry>();
+    private int nextEnemyOrder;
+    private int[] sortKeys = new int[0];
+    private EnemyController[] sortItems = new EnemyController[0];
+
+    /// <summary>Number of enemies in all registers.</summary>
+    public int EnemyCount => enemyEntries.Count;
+
+    /// <summary>
+    /// Puts the enemy into the register of the chunk of <paramref name="p"/>: a new one at the end of the turn order, a
+    /// registered one moves over if its chunk changed (its place in the turn order stays).
+    /// </summary>
+    /// <returns>False if there is no chunk at <paramref name="p"/>; then nothing changes</returns>
+    public bool PlaceEnemy(EnemyController enemy, WorldPos p) {
+        WorldChunk chunk = GetChunk(p.Chunk);
+        if (chunk == null) {
+            return false;
+        }
+        if (enemyEntries.TryGetValue(enemy, out EnemyEntry entry)) {
+            if (entry.chunk == chunk) {
+                return true;
+            }
+            entry.chunk.RemoveEnemy(enemy);
+        } else {
+            entry = new EnemyEntry { order = nextEnemyOrder++ };
+            enemyEntries[enemy] = entry;
+        }
+        entry.chunk = chunk;
+        chunk.AddEnemy(enemy);
+        return true;
+    }
+
+    /// <summary>Takes the enemy out of its register (death). Does nothing for an enemy that is not registered.</summary>
+    public void RemoveEnemy(EnemyController enemy) {
+        if (enemyEntries.TryGetValue(enemy, out EnemyEntry entry)) {
+            entry.chunk.RemoveEnemy(enemy);
+            enemyEntries.Remove(enemy);
+        }
+    }
+
+    /// <summary>The chunk whose register holds the enemy, or null.</summary>
+    public WorldChunk ChunkOfEnemy(EnemyController enemy) {
+        return enemyEntries.TryGetValue(enemy, out EnemyEntry entry) ? entry.chunk : null;
+    }
+
+    /// <summary>
+    /// Fills <paramref name="into"/> (cleared first) with the enemies of the given chunks in turn order: the order of
+    /// registration, the same whichever chunk an enemy stands in.
+    /// </summary>
+    public void CollectEnemies(IEnumerable<WorldChunk> from, List<EnemyController> into) {
+        into.Clear();
+        foreach (WorldChunk chunk in from) {
+            into.AddRange(chunk.Enemies);
+        }
+        // Sorted by the int keys (one lookup per enemy, not two per comparison): 282 enemies on 320x320 every round.
+        int n = into.Count;
+        if (sortKeys.Length < n) {
+            sortKeys = new int[n * 2];
+            sortItems = new EnemyController[n * 2];
+        }
+        for (int i = 0; i < n; i++) {
+            sortItems[i] = into[i];
+            sortKeys[i] = enemyEntries[into[i]].order;
+        }
+        Array.Sort(sortKeys, sortItems, 0, n);
+        for (int i = 0; i < n; i++) {
+            into[i] = sortItems[i];
+        }
+        Array.Clear(sortItems, 0, n);
     }
 
     private void Grow(WorldPos p) {

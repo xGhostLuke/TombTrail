@@ -84,14 +84,17 @@ public class EnemyController : EntityController {
         if (health <= 0) {
             health = maxHealth;
         }
+        // Enemies of the scene are registered by the GameController already (in scene order); one created later comes in here.
+        gameController.RegisterEnemy(this);
     }
 
     /// <summary>
     /// Runs once when health hits 0 (see EntityController.AdjustHealth).
-    /// Drops loot on the tile the enemy died on, then disables the object.
+    /// Leaves the register, drops loot on the tile the enemy died on, then disables the object.
     /// </summary>
     protected override void Die() {
         base.Die();
+        gameController.UnregisterEnemy(this);
         DropLootOnTile(x, y);
         playerController.AddXp(xpReward);
         DropMarks();
@@ -174,26 +177,20 @@ public class EnemyController : EntityController {
     override public void Movement() {
         Vector2Int playerPos = gameController.playerController.GetXY();
 
-        Nodes startNode = pathfindingScript.NodeAt(new Vector2Int(x, y));
-        Nodes targetNode = pathfindingScript.NodeAt(playerPos);
-
-
-        List<Nodes> path = pathfindingScript.FindPath(startNode, targetNode);
+        // Window around both: viewing distance + 4 (a path the enemy follows is shorter than its viewing distance anyway).
+        List<Vector2Int> path = pathfindingScript.FindPath(new Vector2Int(x, y), playerPos, viewingDistance + PathfindingScript.WindowExtra);
 
         if (path != null && path.Count > 0 && path.Count < viewingDistance) {
-
-            Nodes nextStep = path[0];
-
-
-            int dx = nextStep.x - x;
-            int dy = nextStep.y - y;
-
-
-            Move(dx, dy, type);
+            Vector2Int nextStep = path[0];
+            Move(nextStep.x - x, nextStep.y - y, type);
         } else {
-
             hasMovedThisTurn = true;
         }
+    }
+
+    /// <summary>A step may cross a chunk border: the enemy changes the register.</summary>
+    protected override void OnTileChanged() {
+        gameController.UpdateEnemyRegister(this);
     }
 
     /// <summary>

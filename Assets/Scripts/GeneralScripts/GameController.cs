@@ -36,7 +36,10 @@ public class GameController : MonoBehaviour {
     private Tilemap wallTilemap;
     private Camera mainCam;
     private Tilemap targetTilemap;
-    [SerializeField] private GameObject[] enemyList;
+    // The enemies of the scene as found in Awake; registered in this order in Start, then dropped (the registers of the
+    // chunks hold them, WorldMap). The order is the turn order.
+    private GameObject[] sceneEnemies;
+    private readonly List<EnemyController> turnEnemies = new List<EnemyController>();
     private GameObject tileHighlighter;
 
     //windows
@@ -57,7 +60,7 @@ public class GameController : MonoBehaviour {
     private void Awake() {  // <=== Awake gets called before start()
         mainCam = Camera.main;
         wallTilemap = GameObject.FindGameObjectWithTag("Walls").GetComponent<Tilemap>();
-        enemyList = GameObject.FindGameObjectsWithTag("Enemy");
+        sceneEnemies = GameObject.FindGameObjectsWithTag("Enemy");
         targetTilemap = GameObject.FindGameObjectWithTag("FloorTilemap").GetComponent<Tilemap>();
         tileHighlighter = GameObject.FindGameObjectWithTag("TileHighlighter");
         entityInfoTabScript = GameObject.FindGameObjectWithTag("EnemyInfoTab").GetComponent<EntityInfoTabScript>();
@@ -89,7 +92,71 @@ public class GameController : MonoBehaviour {
         mapSizeX = World.Bounds.width;
         mapSizeY = World.Bounds.height;
         sceneExits = FindObjectsByType<SceneExit>();
+        foreach (GameObject enemy in sceneEnemies) {
+            EnemyController controller = enemy.GetComponent<EnemyController>();
+            if (controller != null) {
+                RegisterEnemy(controller);
+            }
+        }
+        sceneEnemies = null;
+    }
 
+    // ---- enemy registers (plan "TombTrail Kartensystem", step 3b) ----
+
+    /// <summary>
+    /// The chunks whose enemies act this round. For now every chunk; step 6 narrows it to the 3x3 chunks around the player.
+    /// </summary>
+    public IEnumerable<WorldChunk> ActiveChunks() {
+        return World.Chunks;
+    }
+
+    /// <summary>Every registered (living) enemy in turn order. Reading only; a new list on every call.</summary>
+    public IEnumerable<EnemyController> Enemies {
+        get {
+            List<EnemyController> all = new List<EnemyController>();
+            World.CollectEnemies(World.Chunks, all);
+            return all;
+        }
+    }
+
+    /// <summary>
+    /// Puts the enemy into the register of the chunk of its tile, at the end of the turn order. Nothing happens if it is
+    /// registered already. Scene enemies come in from Start (before their own Start set them alive), enemies created later
+    /// from their own Start.
+    /// </summary>
+    public void RegisterEnemy(EnemyController enemy) {
+        if (World == null || World.ChunkOfEnemy(enemy) != null) {
+            return;
+        }
+        if (!World.PlaceEnemy(enemy, enemy.GetXY())) {
+            Debug.LogWarning(enemy.name + ": no chunk at " + enemy.GetXY() + ", the enemy is not registered and does not act.", enemy);
+        }
+    }
+
+    /// <summary>After a step: moves the enemy to the register of its new chunk if it crossed a chunk border.</summary>
+    public void UpdateEnemyRegister(EnemyController enemy) {
+        if (World.ChunkOfEnemy(enemy) != null) {
+            World.PlaceEnemy(enemy, enemy.GetXY());
+        }
+    }
+
+    /// <summary>Takes a dead enemy out of its register.</summary>
+    public void UnregisterEnemy(EnemyController enemy) {
+        World.RemoveEnemy(enemy);
+    }
+
+    /// <summary>The living enemy on the tile, or null. Looks only into the register of the tile's chunk.</summary>
+    public EnemyController EnemyAt(Vector2Int tile) {
+        WorldChunk chunk = World.GetChunk(new WorldPos(tile.x, tile.y).Chunk);
+        if (chunk == null) {
+            return null;
+        }
+        foreach (EnemyController enemy in chunk.Enemies) {
+            if (enemy.GetIsAlive() && enemy.GetXY() == tile) {
+                return enemy;
+            }
+        }
+        return null;
     }
 
     private void Update() {
@@ -273,12 +340,13 @@ public class GameController : MonoBehaviour {
     /// Stops early once the player dies.
     /// </summary>
     private void RunEnemyTurn(Vector2Int playerPos) {
-        foreach (GameObject enemy in enemyList) {
+        // A copy: enemies change their register while they walk or die.
+        World.CollectEnemies(ActiveChunks(), turnEnemies);
+        foreach (EnemyController controller in turnEnemies) {
             if (isGameOver) {
                 return;
             }
-            EnemyController controller = enemy.GetComponent<EnemyController>();
-            if (controller == null || controller.GetHasMovedThisTurn() || !controller.GetIsAlive()) {
+            if (controller.GetHasMovedThisTurn() || !controller.GetIsAlive()) {
                 continue;
             }
             int distance = GetDistanceToTile(playerPos.x, playerPos.y, controller.GetXY().x, controller.GetXY().y);
@@ -308,16 +376,17 @@ public class GameController : MonoBehaviour {
     /// </summary>
     public bool AnyEnemyAwake() {
         Vector2Int playerPos = LocatePlayer();
-        foreach (GameObject enemy in enemyList) {
-            EnemyController controller = enemy != null ? enemy.GetComponent<EnemyController>() : null;
-            if (controller == null || !controller.GetIsAlive()) {
-                continue;
-            }
-            Vector2Int enemyPos = controller.GetXY();
-            // A stunned one is still in the fight.
-            int distance = GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y);
-            if (NoticesPlayer(controller, distance)) {
-                return true;
+        foreach (WorldChunk chunk in ActiveChunks()) {
+            foreach (EnemyController controller in chunk.Enemies) {
+                if (controller == null || !controller.GetIsAlive()) {
+                    continue;
+                }
+                Vector2Int enemyPos = controller.GetXY();
+                // A stunned one is still in the fight.
+                int distance = GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y);
+                if (NoticesPlayer(controller, distance)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -385,8 +454,10 @@ public class GameController : MonoBehaviour {
     }
 
     private void ResetHasMovedThisTurn() {
-        foreach (GameObject entity in enemyList) {
-            entity.GetComponent<EntityController>().SetHasMovedThisTurn(false);
+        foreach (WorldChunk chunk in ActiveChunks()) {
+            foreach (EnemyController enemy in chunk.Enemies) {
+                enemy.SetHasMovedThisTurn(false);
+            }
         }
     }
 
@@ -424,45 +495,34 @@ public class GameController : MonoBehaviour {
         }
 
         Vector2Int playerPos = playerController.GetXY();
-        foreach (GameObject enemy in enemyList) {
-            EnemyController enemyController = enemy.GetComponent<EnemyController>();
-            if (enemyController == null || !enemyController.GetIsAlive()) {
-                continue;
-            }
-            Vector2Int enemyPos = enemyController.GetXY();
-            if (enemyPos != hovered) {
-                continue;
-            }
-            if (GetDistanceToTile(playerPos.x, playerPos.y, enemyPos.x, enemyPos.y) > attackDistance) {
-                return; // out of reach: no action, no turn spent
-            }
-
-            // log first so the message shows the damage dealt, then apply it (may kill the enemy)
-            infoTab.HitLogMessage(playerController, enemyController);
-            enemyController.AdjustHealth(-playerController.GetAttackDamage());
-            infoTab.RefreshEnemyInfo(selectedEntity);
-            EndPlayerTurn();
+        EnemyController enemyController = EnemyAt(hovered);
+        if (enemyController == null) {
             return;
         }
+        if (GetDistanceToTile(playerPos.x, playerPos.y, hovered.x, hovered.y) > attackDistance) {
+            return; // out of reach: no action, no turn spent
+        }
+
+        // log first so the message shows the damage dealt, then apply it (may kill the enemy)
+        infoTab.HitLogMessage(playerController, enemyController);
+        enemyController.AdjustHealth(-playerController.GetAttackDamage());
+        infoTab.RefreshEnemyInfo(selectedEntity);
+        EndPlayerTurn();
     }
 
     private void GetEntityInfo() {
         if (GetTileValue(GetTileHoveredByMouse().x, GetTileHoveredByMouse().y) == TileValue.Enemy) {
-            //This is prob. very consuming but works for now. Should be reworked in the future 
-            foreach (GameObject enemy in enemyList) {
-                EnemyController controller = enemy.GetComponent<EnemyController>();
-                // A dead enemy keeps its coordinates, so without this check it could hide a living one on the same tile.
-                if (controller.GetIsAlive() && controller.GetXY().x == GetTileHoveredByMouse().x && controller.GetXY().y == GetTileHoveredByMouse().y) {
-
-                    entityInfoTabScript.ShowWindow(
-                        controller.GetEntityName(),
-                        controller.GetHealth().ToString(),
-                         controller.GetAttackDamage().ToString(),
-                         controller.GetMaxHealth().ToString(),
-                         controller.getStatus().ToString()
-                    );
-                    selectedEntity = controller;
-                }
+            // Only living enemies are registered, so a dead one on the same tile cannot hide a living one.
+            EnemyController controller = EnemyAt(GetTileHoveredByMouse());
+            if (controller != null) {
+                entityInfoTabScript.ShowWindow(
+                    controller.GetEntityName(),
+                    controller.GetHealth().ToString(),
+                     controller.GetAttackDamage().ToString(),
+                     controller.GetMaxHealth().ToString(),
+                     controller.getStatus().ToString()
+                );
+                selectedEntity = controller;
             }
         } else if (GetTileValue(GetTileHoveredByMouse().x, GetTileHoveredByMouse().y) == TileValue.Player) {
 
