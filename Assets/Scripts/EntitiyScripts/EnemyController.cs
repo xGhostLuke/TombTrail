@@ -174,8 +174,8 @@ public class EnemyController : EntityController {
     override public void Movement() {
         Vector2Int playerPos = gameController.playerController.GetXY();
 
-        Nodes startNode = pathfindingScript.nodes[x, y];
-        Nodes targetNode = pathfindingScript.nodes[playerPos.x, playerPos.y];
+        Nodes startNode = pathfindingScript.NodeAt(new Vector2Int(x, y));
+        Nodes targetNode = pathfindingScript.NodeAt(playerPos);
 
 
         List<Nodes> path = pathfindingScript.FindPath(startNode, targetNode);

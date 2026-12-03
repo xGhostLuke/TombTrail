@@ -98,6 +98,8 @@ public static class MapBuilder {
                     if (shown != WangDualGrid.NoTerrain && shown != terrain.symbol[0]) viewObstacles[col, cell.y] = terrain.obstacle;
                 }
 
+                // Old tile index, as the scenes store it in the fields x, y; the game turns it into the world tile
+                // (TilemapWorldAdapter.FromSceneIndex). Goes away with the runtime build (plan Kartensystem, step 4).
                 var index = new Vector2Int(col + 1, row);
                 switch (entry.kind) {
                     case MapSymbolKind.PlayerStart:
@@ -231,7 +233,7 @@ public static class MapBuilder {
             found = true;
         }
         if (!found) throw new InvalidOperationException(go.name + " has no component with tile fields x and y.");
-        // Same formula as GameController.TileToWorldCoordinate with the map origin in cell (0,0).
+        // Same place as TilemapWorldAdapter.FromSceneIndex + WorldPos.ToUnity with the map origin in cell (0,0).
         go.transform.position = new Vector3(index.x, height - 1 - index.y, go.transform.position.z);
     }
 

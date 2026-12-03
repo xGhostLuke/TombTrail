@@ -16,7 +16,10 @@ public abstract class EntityController : MonoBehaviour {
     [SerializeField] protected InfoTabsScript infoTab;
     [SerializeField] protected PathfindingScript pathfindingScript;
     //Movement
+    // World tile (WorldPos). The scenes store the old tile index here; it becomes a world tile once, in Awake
+    // or on the first GetXY (see PlaceInWorld).
     [SerializeField] protected int x, y;
+    private bool placedInWorld;
     [SerializeField] protected bool hasMovedThisTurn;
 
     //stats
@@ -39,8 +42,23 @@ public abstract class EntityController : MonoBehaviour {
         gameController = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
         pathfindingScript = GameObject.FindGameObjectWithTag("Pathfinding").GetComponent<PathfindingScript>();
         playerController = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerController>();
+        PlaceInWorld();
+    }
 
-
+    /// <summary>
+    /// Turns the old tile index of the scene (x, y as the MapBuilder or the scene wrote them) into the world tile,
+    /// exactly once. Also runs from GetXY, because another figure may ask for this one before its Awake ran
+    /// (PlayerController.FreeTileNextTo). Figures placed by code afterwards (x, y set directly) are world tiles already.
+    /// </summary>
+    private void PlaceInWorld() {
+        if (placedInWorld) {
+            return;
+        }
+        placedInWorld = true;
+        GameController game = gameController != null ? gameController : GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
+        Vector2Int tile = game.SceneIndexToWorld(x, y);
+        x = tile.x;
+        y = tile.y;
     }
 
     private void Start() {
@@ -94,6 +112,7 @@ public abstract class EntityController : MonoBehaviour {
     }
 
     public Vector2Int GetXY() {
+        PlaceInWorld();
         return new Vector2Int(x, y);
     }
 

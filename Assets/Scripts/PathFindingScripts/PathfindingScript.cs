@@ -8,7 +8,9 @@ using System.Collections.Generic;
 public class PathfindingScript : MonoBehaviour {
 
     private GameController gameController;
+    // One node per tile of the map; nodes[0, 0] is the north-west tile (origin), Nodes.x/y are world tiles.
     public Nodes[,] nodes;
+    private Vector2Int origin;
 
     void Awake() {
         gameController = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
@@ -24,16 +26,27 @@ public class PathfindingScript : MonoBehaviour {
     }
 
     private void GenerateNodesArray() {
-        Vector2Int mapSize = gameController.getMapSize();
-        nodes = new Nodes[mapSize.x, mapSize.y];
+        RectInt map = gameController.GetMapBounds();
+        origin = map.min;
+        nodes = new Nodes[map.width, map.height];
 
-        for (int x = 0; x < mapSize.x; x++) {
-            for (int y = 0; y < mapSize.y; y++) {
+        for (int i = 0; i < map.width; i++) {
+            for (int j = 0; j < map.height; j++) {
+                int x = origin.x + i, y = origin.y + j;
                 bool walkable = gameController.GetTileValue(x, y) == TileValue.Empty;
-                nodes[x, y] = new Nodes(x, y, walkable);
+                nodes[i, j] = new Nodes(x, y, walkable);
             }
         }
         //Debug.Log("Generated Node Array");
+    }
+
+    /// <summary>The node of a world tile, or null outside the map.</summary>
+    public Nodes NodeAt(Vector2Int tile) {
+        int i = tile.x - origin.x, j = tile.y - origin.y;
+        if (nodes == null || i < 0 || j < 0 || i >= nodes.GetLength(0) || j >= nodes.GetLength(1)) {
+            return null;
+        }
+        return nodes[i, j];
     }
 
     private List<Nodes> GetNeighbors(Nodes node) {
@@ -41,11 +54,9 @@ public class PathfindingScript : MonoBehaviour {
         int[,] dirs = new int[,] { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
 
         for (int i = 0; i < dirs.GetLength(0); i++) {
-            int nx = node.x + dirs[i, 0];
-            int ny = node.y + dirs[i, 1];
-
-            if (nx >= 0 && nx < nodes.GetLength(0) && ny >= 0 && ny < nodes.GetLength(1)) {
-                neighbors.Add(nodes[nx, ny]);
+            Nodes neighbor = NodeAt(new Vector2Int(node.x + dirs[i, 0], node.y + dirs[i, 1]));
+            if (neighbor != null) {
+                neighbors.Add(neighbor);
             }
         }
 

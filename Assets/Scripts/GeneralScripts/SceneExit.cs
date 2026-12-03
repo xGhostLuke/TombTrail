@@ -20,8 +20,17 @@ public class SceneExit : MonoBehaviour {
     [SerializeField] private string targetExitId;
 
     public Vector2Int GetXY() {
-        return new Vector2Int(x, y);
+        // The scene stores the old tile index; the world tile follows from it once (TilemapWorldAdapter.FromSceneIndex).
+        // Not in Awake: the player asks for its arrival exit in its own Awake, maybe before this one's.
+        if (!placedInWorld) {
+            placedInWorld = true;
+            world = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>().SceneIndexToWorld(x, y);
+        }
+        return world;
     }
+
+    private bool placedInWorld;
+    private Vector2Int world;
 
     public string GetExitId() {
         return exitId;

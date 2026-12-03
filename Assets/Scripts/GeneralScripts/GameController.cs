@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 using Scripts;
 
@@ -17,7 +18,11 @@ public class GameController : MonoBehaviour {
     private EntityController selectedEntity;
 
     //map
-    public Tiles[,] tilesArray;
+    /// <summary>
+    /// The tiles of this scene (plan "TombTrail Kartensystem", step 2). Every tile method below takes world
+    /// coordinates (<see cref="WorldPos"/>): x east, y south, Unity position (x, -y).
+    /// </summary>
+    public WorldMap World { get; private set; }
     private int mapSizeX;
     private int mapSizeY;
 
@@ -29,7 +34,6 @@ public class GameController : MonoBehaviour {
     private SceneExit[] sceneExits = new SceneExit[0];
     private GameOverWindowScript gameOverWindow;
     private Tilemap wallTilemap;
-    private BoundsInt bounds;
     private Camera mainCam;
     private Tilemap targetTilemap;
     [SerializeField] private GameObject[] enemyList;
@@ -78,14 +82,12 @@ public class GameController : MonoBehaviour {
     }
 
     private void Start() {
-        bounds = wallTilemap.cellBounds;
-        mapSizeX = bounds.size.x;
-        mapSizeY = bounds.size.y;
         currentTurnOwner = TurnOwner.Player;
         roundNumber = 1;
         isGameOver = false;
-        GetObstaclesFromGrid();
-        PrintTilesArray();
+        World = TilemapWorldAdapter.Build(wallTilemap);
+        mapSizeX = World.Bounds.width;
+        mapSizeY = World.Bounds.height;
         sceneExits = FindObjectsByType<SceneExit>();
 
     }
@@ -103,47 +105,35 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// Creates an empty Tile Array
-    /// </summary>
-    private void InitializeTilesArray() {
-        // Index x runs one ahead of the tilemap column (the grid sits half a cell off), so the east edge lands on mapSizeX.
-        tilesArray = new Tiles[mapSizeX + 1, mapSizeY];
-        for (int i = 0; i <= mapSizeX; i++) {
-            for (int j = 0; j < mapSizeY; j++) {
-                tilesArray[i, j] = new Tiles(TileValue.Empty);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Prints the Current Tile Array to the Unity Log
+    /// The map as text, one row per line, for debugging. No longer called on start: with "+=" it grew with the square
+    /// of the map (2.7 s at 256x256, plan "TombTrail Kartensystem", step 1).
     /// </summary>
     public string PrintTilesArray() {
-        string output = "";
-        for (int i = 0; i < mapSizeY; i++) {
-            for (int j = 0; j < mapSizeX; j++) {
-                TileValue value = tilesArray[j, i].GetTileValue();
-                switch (value) {
+        RectInt b = World.Bounds;
+        StringBuilder output = new StringBuilder(( b.width * 2 + 1 ) * b.height);
+        for (int y = b.yMin; y < b.yMax; y++) {
+            for (int x = b.xMin; x < b.xMax; x++) {
+                switch (World.GetValue(new WorldPos(x, y))) {
                     case TileValue.Empty:
-                        output += " 0";
+                        output.Append(" 0");
                         break;
                     case TileValue.Player:
-                        output += " P";
+                        output.Append(" P");
                         break;
                     case TileValue.Enemy:
-                        output += " E";
+                        output.Append(" E");
                         break;
                     case TileValue.Item:
-                        output += " I";
+                        output.Append(" I");
                         break;
                     case TileValue.Obstacle:
-                        output += " X";
+                        output.Append(" X");
                         break;
                 }
             }
-            output += "\n";
+            output.Append('\n');
         }
-        return output;
+        return output.ToString();
     }
 
     /// <summary>
@@ -153,16 +143,11 @@ public class GameController : MonoBehaviour {
     /// <param name="y">y Cord of Tile</param>
     /// <param name="value">Value the Tile should take</param>
     public void SetTile(int x, int y, TileValue value) {
-        if (IsValidTile(x, y)) {
-            tilesArray[x, y].SetTileValue(value);
-        }
+        World.SetValue(new WorldPos(x, y), value);
     }
 
     public Tiles GetTile(int x, int y) {
-        if (!IsValidTile(x, y)) {
-            return null;
-        }
-        return tilesArray[x, y];
+        return World.GetTile(new WorldPos(x, y));
     }
 
     /// <summary>
@@ -172,7 +157,7 @@ public class GameController : MonoBehaviour {
     /// <param name="y">y Cord</param>
     /// <returns>True if Tile exists, else False</returns>
     public bool IsValidTile(int x, int y) {
-        return x >= 0 && x <= mapSizeX && y >= 0 && y < mapSizeY;
+        return World.Contains(new WorldPos(x, y));
     }
 
     /// <summary>
@@ -180,12 +165,9 @@ public class GameController : MonoBehaviour {
     /// </summary>
     /// <param name="x">x Cord</param>
     /// <param name="y">y Cord</param>
-    /// <returns>True if Tile is empty, else False</returns>
-    /// <exception cref="IndexOutofBounce">
-    /// if Tile Cords are not in Range of Tile Array
-    /// </exception>
+    /// <returns>True if Tile is empty, else False (also outside the map)</returns>
     public bool IsTileEmpty(int x, int y) {
-        return tilesArray[x, y].GetTileValue() == TileValue.Empty;
+        return World.IsWalkable(new WorldPos(x, y));
     }
 
     /// <summary>
@@ -193,22 +175,29 @@ public class GameController : MonoBehaviour {
     /// </summary>
     /// <param name="x">x Cord</param>
     /// <param name="y">y Cord</param>
-    /// <returns>TileValue at Cords</returns>
-    /// /// <exception cref="IndexOutofBounce">
-    /// if Tile Cords are not in Range of Tile Array
-    /// </exception>
+    /// <returns>TileValue at Cords; Obstacle outside the map</returns>
     public TileValue GetTileValue(int x, int y) {
-        return tilesArray[x, y].GetTileValue();
+        return World.GetValue(new WorldPos(x, y));
     }
 
+    /// <summary>Unity position of tile (x, y): fixed (x, -y), whatever the size of the map.</summary>
     public Vector3Int TileToWorldCoordinate(int x, int y) {
-        return new Vector3Int(x + bounds.xMin, mapSizeY - 1 - y + bounds.yMin, 0);
+        return new WorldPos(x, y).ToUnity();
     }
 
     public Vector2Int WorldToTileCoordinate(Vector3 worldPos) {
-        int x = Mathf.RoundToInt(worldPos.x - bounds.xMin);
-        int y = Mathf.RoundToInt(mapSizeY - 1 - ( worldPos.y - bounds.yMin ));
-        return new Vector2Int(x, y);
+        return WorldPos.FromUnity(worldPos);
+    }
+
+    /// <summary>
+    /// The world tile of an old tile index: the x and y fields that figures and exits carry in today's scenes
+    /// (<see cref="TilemapWorldAdapter.FromSceneIndex"/>). Works from Awake on, before <see cref="World"/> exists.
+    /// </summary>
+    public Vector2Int SceneIndexToWorld(int x, int y) {
+        if (wallTilemap == null) {
+            wallTilemap = GameObject.FindGameObjectWithTag("Walls").GetComponent<Tilemap>();
+        }
+        return TilemapWorldAdapter.FromSceneIndex(wallTilemap, x, y);
     }
 
     /// <summary>
@@ -388,12 +377,11 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// True if the Obstacles tilemap has a tile on tile index (x, y). Reads the tilemap itself, so it works
-    /// already in Awake, before the tile array exists (same mapping as GetObstaclesFromGrid).
+    /// True if the Obstacles tilemap has a tile under tile (x, y). Reads the tilemap itself, so it works
+    /// already in Awake, before <see cref="World"/> exists.
     /// </summary>
     public bool HasObstacleOnGrid(int x, int y) {
-        BoundsInt grid = wallTilemap.cellBounds;
-        return wallTilemap.HasTile(new Vector3Int(x - 1 + grid.xMin, grid.size.y - 1 - y + grid.yMin, 0));
+        return wallTilemap.HasTile(TilemapWorldAdapter.WorldToCell(wallTilemap, new WorldPos(x, y)));
     }
 
     private void ResetHasMovedThisTurn() {
@@ -417,20 +405,6 @@ public class GameController : MonoBehaviour {
             gameOverWindow.ShowGameOver(message);
         } else {
             Debug.Log(message + " (no object tagged GameOverWindow in scene)");
-        }
-    }
-
-    private void GetObstaclesFromGrid() {
-        mapSizeX = bounds.size.x;
-        mapSizeY = bounds.size.y;
-        InitializeTilesArray();
-        foreach (var pos in bounds.allPositionsWithin) {
-            if (wallTilemap.HasTile(pos)) {
-                int arrayX = pos.x - bounds.xMin;
-                int arrayY = pos.y - bounds.yMin;
-                arrayY = mapSizeY - 1 - arrayY;
-                SetTile(arrayX + 1, arrayY, TileValue.Obstacle);
-            }
         }
     }
 
@@ -511,16 +485,23 @@ public class GameController : MonoBehaviour {
         Vector3 cellCenterPos = targetTilemap.GetCellCenterWorld(cellPos);
         tileHighlighter.transform.position = cellCenterPos;
 
-        Vector2Int arrayPos = WorldToTileCoordinate(tileHighlighter.transform.position);
+        Vector2Int tile = WorldToTileCoordinate(tileHighlighter.transform.position);
 
-        arrayPos.x = Mathf.Clamp(arrayPos.x, 0, mapSizeX - 1);
-        arrayPos.y = Mathf.Clamp(arrayPos.y, 0, mapSizeY - 1);
-        return new Vector2Int(arrayPos.x, arrayPos.y);
+        RectInt b = World.Bounds;
+        tile.x = Mathf.Clamp(tile.x, b.xMin, b.xMax - 1);
+        tile.y = Mathf.Clamp(tile.y, b.yMin, b.yMax - 1);
+        return tile;
     }
 
 
+    /// <summary>Width and height of the map in tiles.</summary>
     public Vector2Int getMapSize() {
         return new Vector2Int(mapSizeX, mapSizeY);
+    }
+
+    /// <summary>The map as world tiles: xMin/yMin is the north-west tile, see <see cref="WorldMap.Bounds"/>.</summary>
+    public RectInt GetMapBounds() {
+        return World.Bounds;
     }
 
     /// <summary>
@@ -547,7 +528,7 @@ public class GameController : MonoBehaviour {
     /// <param name="xPos">xPos of the Tile</param>
     /// <param name="yPos">yPos of the Tile</param>
     private void ReloadItemOnTileList(int xPos, int yPos) {
-        currentItemList = tilesArray[xPos, yPos].getItemList();
+        currentItemList = GetTile(xPos, yPos).getItemList();
         ItemOnTileInLog(xPos, yPos);
     }
 

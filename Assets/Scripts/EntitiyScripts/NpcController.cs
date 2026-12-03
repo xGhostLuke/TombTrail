@@ -13,6 +13,7 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class NpcController : MonoBehaviour {
     [SerializeField] private GameController gameController;
+    // World tile (WorldPos). The scenes store the old tile index here; Awake turns it into the world tile once.
     [SerializeField] private int x, y;
     [SerializeField] private string npcName = "Villager";
     [Tooltip("The first quest of this villager. Stays a single field so older scenes keep working.")]
@@ -27,6 +28,16 @@ public class NpcController : MonoBehaviour {
     [SerializeField] private string merchantId;
     [Tooltip("What this villager sells.")]
     [SerializeField] private MerchantStock stock;
+
+    private void Awake() {
+        // Old tile index of the scene -> world tile. A villager added by code gets x, y set after this.
+        GameObject game = GameObject.FindGameObjectWithTag("GameController");
+        if (game != null) {
+            Vector2Int tile = game.GetComponent<GameController>().SceneIndexToWorld(x, y);
+            x = tile.x;
+            y = tile.y;
+        }
+    }
 
     private void Start() {
         gameController.SetTile(x, y, TileValue.Npc);

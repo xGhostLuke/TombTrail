@@ -16,7 +16,7 @@ public class ShadowMapController : MonoBehaviour {
     private Vector2Int playerPos;
 
     [SerializeField] private int playerViewingDistance;
-    private Vector2Int size;
+    private RectInt map;
 
     void Awake() {
         gamecontroller = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
@@ -25,7 +25,7 @@ public class ShadowMapController : MonoBehaviour {
 
     private void Start() {
         playerPos = gamecontroller.LocatePlayer();
-        size = gamecontroller.getMapSize();
+        map = gamecontroller.GetMapBounds();
         GenerateShadowMap();
         // Has to stay behind GenerateShadowMap, which paints everything black. Update only reacts to position changes.
         UpdateShadowMap();
@@ -38,19 +38,21 @@ public class ShadowMapController : MonoBehaviour {
         }
     }
 
-    // Tile indices run from 1 to size.x: index 0 lies west of the map (see GameController.GetObstaclesFromGrid).
+    // Every tile of the map, west to east, and in each column north to south (the order matters for walls that
+    // a line of sight marks as seen: they turn grey in the same pass only if their column comes later).
     private void GenerateShadowMap() {
-        for (int i = 1; i <= size.x; i++) {
-            for (int j = 0; j < size.y; j++) {
+        for (int i = map.xMin; i < map.xMax; i++) {
+            for (int j = map.yMin; j < map.yMax; j++) {
                 shadowMap.SetTile(CellOf(i, j), shadowMapTiles[0]);
             }
         }
     }
 
     private void UpdateShadowMap() {
-        for (int i = 1; i <= size.x; i++) {
-            for (int j = 0; j < size.y; j++) {
-                Tiles tile = gamecontroller.tilesArray[i, j];
+        WorldMap world = gamecontroller.World;
+        for (int i = map.xMin; i < map.xMax; i++) {
+            for (int j = map.yMin; j < map.yMax; j++) {
+                Tiles tile = world.GetTile(new WorldPos(i, j));
                 if (tile.GetWasSeen()) {
                     shadowMap.SetTile(CellOf(i, j), shadowMapTiles[1]);
                 }
@@ -65,7 +67,7 @@ public class ShadowMapController : MonoBehaviour {
     }
 
     /// <summary>
-    /// Fog cell under tile index (x, y). Goes through world space, so it holds for every map position and size.
+    /// Fog cell under tile (x, y). Goes through world space, so it holds for every map position and size.
     /// </summary>
     private Vector3Int CellOf(int x, int y) {
         return shadowMap.WorldToCell(gamecontroller.TileToWorldCoordinate(x, y));
@@ -73,10 +75,13 @@ public class ShadowMapController : MonoBehaviour {
 
     private bool HasLineOfSight(Vector2Int start, Vector2Int end) {
         List<Vector2Int> line = GetLine(start, end);
+        WorldMap world = gamecontroller.World;
         foreach (var tile in line) {
-            if (gamecontroller.tilesArray[tile.x, tile.y].GetTileValue() == TileValue.Obstacle) {
+            Tiles seen = world.GetTile(tile);
+            // No tile (outside the map) blocks the view like a wall.
+            if (seen == null || seen.GetTileValue() == TileValue.Obstacle) {
                 // The wall itself counts as seen, everything behind it stays hidden.
-                gamecontroller.tilesArray[tile.x, tile.y].SetWasSeen(true);
+                seen?.SetWasSeen(true);
                 return tile == end;
             }
         }
