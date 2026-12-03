@@ -43,12 +43,13 @@ public partial class AgentPlaytest {
 
     // An empty tile with exactly this walking distance (the rule of the game: Manhattan) from the player, the nearest to the first corner.
     private List<Vector2Int> Ab5Tiles(int distance) {
-        var from = P.GetXY();
+        var from = ToOld(P.GetXY()); // the search runs over the old tile index, the result is world tiles
         var size = GC.getMapSize();
         var found = new List<Vector2Int>();
         for (int x = Math.Max(1, from.x - distance); x <= Math.Min(size.x - 1, from.x + distance); x++) {
             for (int y = Math.Max(0, from.y - distance); y <= Math.Min(size.y - 1, from.y + distance); y++) {
-                if (Math.Abs(x - from.x) + Math.Abs(y - from.y) == distance && GC.IsValidTile(x, y) && GC.GetTileValue(x, y) == TileValue.Empty) found.Add(new Vector2Int(x, y));
+                var tile = Old(x, y);
+                if (Math.Abs(x - from.x) + Math.Abs(y - from.y) == distance && GC.IsValidTile(tile.x, tile.y) && GC.GetTileValue(tile.x, tile.y) == TileValue.Empty) found.Add(tile);
             }
         }
         return found;

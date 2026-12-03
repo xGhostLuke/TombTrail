@@ -143,7 +143,7 @@ public partial class AgentPlaytest {
         var expected = new Vector2Int(int.Parse(parts[0]), int.Parse(parts[1]));
         string path = Environment.GetEnvironmentVariable("AGENT_KS_SCENE");
 
-        // Play pressed -> first frame of the opened scene (domain reload, scene load, all Awake/Start incl. PrintTilesArray).
+        // Play pressed -> first frame of the opened scene (domain reload, scene load, all Awake/Start; PrintTilesArray only up to step 1).
         double playToFrame = ksFirstFrameTicks == 0 ? -1 : (ksFirstFrameTicks - long.Parse(Environment.GetEnvironmentVariable("AGENT_KS_PLAY"))) / (double)TimeSpan.TicksPerMillisecond;
 
         // Scene start -> first turn: load the scene again (the framework just loaded Level1), Awake/Start, then one real key press.
@@ -153,7 +153,7 @@ public partial class AgentPlaytest {
         var loading = EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
         while (!loading.isLoaded) yield return null;
         double loadMs = sw.Elapsed.TotalMilliseconds;
-        yield return null; // first frame: every Start (GameController.GetObstaclesFromGrid, PrintTilesArray, A* nodes, fog)
+        yield return null; // first frame: every Start (GameController builds the WorldMap, A* nodes, fog)
         double startedMs = sw.Elapsed.TotalMilliseconds;
         long memB = Profiler.GetTotalAllocatedMemoryLong(), monoB = Profiler.GetMonoUsedSizeLong();
         var mapSize = GC.getMapSize();
@@ -164,8 +164,8 @@ public partial class AgentPlaytest {
         Check("KS1 " + size + ": erster Zug bewegt den Spieler", P.GetXY() == start + Vector2Int.right, P.GetXY().ToString());
         yield return Press(Key.A);
 
-        // PrintTilesArray cannot be skipped without a change in GameController.Start (public, result unused, only the cost):
-        // timed on its own, so "Start without it" is first turn minus this.
+        // PrintTilesArray ran in GameController.Start up to step 1 (result unused); since step 2 it is out of Start.
+        // Still timed on its own (now with a StringBuilder), to compare with the numbers of step 1.
         var swp = Stopwatch.StartNew();
         GC.PrintTilesArray();
         swp.Stop();
@@ -190,7 +190,7 @@ public partial class AgentPlaytest {
         sw.Stop();
         double enemyMs = sw.Elapsed.TotalMilliseconds / 10.0;
         // The same with a bat in view that walks towards the player: A* over the whole node array (as OW5, positions of the first map block).
-        TeleportPlayerWithCamera(new Vector2Int(36, 27));
+        TeleportPlayerWithCamera(Old(36, 27));
         SetF(P, "maxHealth", 100000);
         SetF(P, "health", 100000);
         var bat = GameObject.Find("Bat (36,20)");
@@ -201,7 +201,7 @@ public partial class AgentPlaytest {
             swb.Stop();
             batMs = swb.Elapsed.TotalMilliseconds / 6.0;
             var bp = bat.GetComponent<EnemyController>().GetXY();
-            Check("KS1 " + size + ": Bat in Sicht ist näher gekommen", GC.GetDistanceToTile(36, 27, bp.x, bp.y) < 7, bp.ToString());
+            Check("KS1 " + size + ": Bat in Sicht ist näher gekommen", GC.GetDistanceToTile(Old(36, 27).x, Old(36, 27).y, bp.x, bp.y) < 7, bp.ToString());
         }
         yield return Frames(2);
         long memC = Profiler.GetTotalAllocatedMemoryLong(), monoC = Profiler.GetMonoUsedSizeLong();
@@ -217,7 +217,7 @@ public partial class AgentPlaytest {
         Debug.Log("[PLAYTEST] KS1 " + size + " Bau: " + Ms(double.Parse(info["build"], inv)) + ", Speichern der Szene " + info["save"] + " ms");
         Debug.Log("[PLAYTEST] KS1 " + size + " Zugdauer Spielerzug: " + Ms(turnMs) + " je Zug mit Tastendruck (3 Frames, Nebel, Gegner)");
         Debug.Log("[PLAYTEST] KS1 " + size + " Gegnerzug: " + Ms(enemyMs) + " für alle " + enemyCount + " Gegner einer Runde am Start, " + (batMs < 0 ? "n/a" : Ms(batMs)) + " mit Bat in Sicht (A*)");
-        Debug.Log("[PLAYTEST] KS1 " + size + " PrintTilesArray: " + Ms(printMs) + " allein gemessen (nicht umgehbar ohne Änderung an GameController.Start); Szenenstart ohne es etwa " + Ms(startedMs - printMs));
+        Debug.Log("[PLAYTEST] KS1 " + size + " PrintTilesArray: " + Ms(printMs) + " allein gemessen, seit Schritt 2 nicht mehr in GameController.Start (Szenenstart oben ist ohne es)");
         Debug.Log("[PLAYTEST] KS1 " + size + " Bildrate: n/a (Batchmode ohne Rendering, keine Game-View); misst Luke im Editor");
         Debug.Log("[PLAYTEST] KS1 " + size + " Speicher: Profiler.GetTotalAllocatedMemoryLong (nativ + verwaltet, im Editor, enthält Editor-Anteile) vor/nach Bau " + Mb(long.Parse(info["mem0"])) + " -> " + Mb(long.Parse(info["mem1"])) + ", vor/nach Szenenstart " + Mb(memA) + " -> " + Mb(memB) + ", nach den Zügen " + Mb(memC));
     }

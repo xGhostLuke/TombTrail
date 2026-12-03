@@ -308,7 +308,7 @@ public partial class AgentPlaytest {
     private IEnumerator S12RealClicks() {
         var potion = Potion;
         var ring = Ring;
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2)); // out of reach, otherwise its reaction changes the health
+        TeleportEnemy("Bat (2)", Old(9, 2)); // out of reach, otherwise its reaction changes the health
         Pack.TryAdd(potion);
         Pack.TryAdd(ring);
         yield return OpenWindow();
@@ -363,7 +363,7 @@ public partial class AgentPlaytest {
 
     private IEnumerator S13Stack() {
         var potion = Potion;
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2));
+        TeleportEnemy("Bat (2)", Old(9, 2));
         for (int i = 0; i < 6; i++) Pack.TryAdd(potion);
         yield return OpenWindow();
         yield return Frames(2);
@@ -385,7 +385,7 @@ public partial class AgentPlaytest {
 
     private IEnumerator S13PutAway() {
         var sword = (WeoponObeject)Sword;
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2));
+        TeleportEnemy("Bat (2)", Old(9, 2));
         var displayObject = GameObject.FindGameObjectWithTag("CurrentPlayerWeoponDisplay");
         var display = displayObject.GetComponent<UnityEngine.UI.Image>();
         var screen = (Vector2)displayObject.transform.position;

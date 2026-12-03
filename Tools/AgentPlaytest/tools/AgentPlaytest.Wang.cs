@@ -143,10 +143,10 @@ public partial class AgentPlaytest {
         Check("ObstacleView: genau die Bäume und Hauswände", overlayWrong == 0, "falsch=" + overlayWrong);
 
         // Pictures in play (with fog): on the shore and in the cave.
-        TeleportPlayerWithCamera(new Vector2Int(39, 41));
+        TeleportPlayerWithCamera(Old(39, 41));
         yield return Frames(2);
         SnapSized("openworld_shore.png", 1920, 1080);
-        TeleportPlayerWithCamera(new Vector2Int(63, 22));
+        TeleportPlayerWithCamera(Old(63, 22));
         yield return Frames(2);
         SnapSized("openworld_cavewall.png", 1920, 1080);
     }

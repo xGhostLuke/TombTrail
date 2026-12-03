@@ -42,8 +42,8 @@ public partial class AgentPlaytest {
     private NpcController Npc(string n) { return GameObject.Find(n).GetComponent<NpcController>(); }
     private Quest QuestOf(string n) { return (Quest)F(Npc(n), "quest"); }
     private Quest Delivery { get { return QuestOf("Traveler"); } }
-    private static readonly Vector2Int NextToVillager = new Vector2Int(5, 3);
-    private static readonly Vector2Int NextToTraveler = new Vector2Int(23, 13);
+    private Vector2Int NextToVillager { get { return Old(5, 3); } }
+    private Vector2Int NextToTraveler { get { return Old(23, 13); } }
 
     private void TeleportPlayer(Vector2Int to) {
         var from = P.GetXY();
@@ -89,14 +89,14 @@ public partial class AgentPlaytest {
         Debug.Log(header.ToString());
         for (int y = 0; y < size.y; y++) {
             var row = new StringBuilder("[PLAYTEST] MAP " + y.ToString("00") + " ");
-            for (int x = 0; x < size.x; x++) row.Append(MapChar(GC.GetTileValue(x, y)));
+            for (int x = 0; x < size.x; x++) row.Append(MapChar(TileAt(Old(x, y))));
             Debug.Log(row.ToString());
         }
         yield return null;
     }
 
     private IEnumerator Q0Setup() {
-        Check("Reisender auf (23,12)", GC.GetTileValue(23, 12) == TileValue.Npc);
+        Check("Reisender auf (23,12)", TileAt(Old(23, 12)) == TileValue.Npc);
         Check("Weg zur Bat bleibt frei", PathTo(Enemy("Bat").GetXY()) != null);
         Check("Fenster startet geschlossen", !DialogueOpen && DialogueAlpha == 0f);
         Check("Vorlage ist versteckt", !((Button)F(Dialogue, "answerTemplate")).gameObject.activeSelf);
@@ -137,7 +137,7 @@ public partial class AgentPlaytest {
 
     private IEnumerator Q3Freeze() {
         yield return Press(Key.S);
-        TeleportEnemy("Bat (2)", new Vector2Int(6, 3));
+        TeleportEnemy("Bat (2)", Old(6, 3));
         var bat = Enemy("Bat (2)");
         var potion = Potion;
         Pack.TryAdd(potion);
@@ -148,7 +148,7 @@ public partial class AgentPlaytest {
         int round = GC.GetRoundNumber(), batHp = bat.GetHealth();
         foreach (var key in new[] { Key.W, Key.A, Key.D, Key.S, Key.Space }) yield return Press(key);
         Check("Tasten bewegen nichts", P.GetXY() == pos && GC.GetRoundNumber() == round, P.GetXY() + " Runde " + GC.GetRoundNumber());
-        yield return Click(new Vector2Int(6, 3));
+        yield return Click(Old(6, 3));
         Check("Klick greift nicht an", bat.GetHealth() == batHp && GC.GetRoundNumber() == round);
         P.UseItem(Pack.Find(potion));
         yield return Frames(2);
@@ -162,9 +162,9 @@ public partial class AgentPlaytest {
 
     private IEnumerator Q4UiClicks() {
         yield return Press(Key.S);
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2));
+        TeleportEnemy("Bat (2)", Old(9, 2));
         var potion = Potion;
-        GC.AddItemToTile(5, 3, potion);
+        GC.AddItemToTile(Old(5, 3).x, Old(5, 3).y, potion);
         yield return Press(Key.Space);
         Check("Trank in der Liste", Elements.Length == 1, "Einträge " + Elements.Length);
         var rect = Elements[0].GetComponent<RectTransform>();
@@ -178,7 +178,7 @@ public partial class AgentPlaytest {
 
     private IEnumerator Q5AcceptByClick() {
         yield return Press(Key.S);
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2));
+        TeleportEnemy("Bat (2)", Old(9, 2));
         yield return Press(Key.E);
         yield return ClickAt(ScreenOf(AnswerButtons[0].GetComponent<RectTransform>()));
         Check("Klick nimmt an", TheQuest.state == QuestState.Accepted && DialogueBody.Contains("Be careful"), TheQuest.state + " " + DialogueBody);
@@ -270,10 +270,10 @@ public partial class AgentPlaytest {
 
     private IEnumerator Q10TwoVillagers() {
         var traveler = Npc("Traveler");
-        GC.SetTile(23, 12, TileValue.Empty);
-        SetF(traveler, "x", 6);
-        SetF(traveler, "y", 3);
-        GC.SetTile(6, 3, TileValue.Npc);
+        GC.SetTile(Old(23, 12).x, Old(23, 12).y, TileValue.Empty);
+        SetF(traveler, "x", Old(6, 3).x);
+        SetF(traveler, "y", Old(6, 3).y);
+        GC.SetTile(Old(6, 3).x, Old(6, 3).y, TileValue.Npc);
         yield return Press(Key.S);
         Check("Neben beiden", P.GetXY() == NextToVillager, P.GetXY().ToString());
         yield return Press(Key.E);
@@ -303,7 +303,7 @@ public partial class AgentPlaytest {
 
     private IEnumerator Q13Picture() {
         yield return Press(Key.S);
-        TeleportEnemy("Bat (2)", new Vector2Int(9, 2));
+        TeleportEnemy("Bat (2)", Old(9, 2));
         yield return Press(Key.L);
         yield return Frames(300); // the camera flight has to end, otherwise the map is still off screen
         yield return Press(Key.E);
@@ -315,7 +315,7 @@ public partial class AgentPlaytest {
         yield return SettleDialogue();
         Snap("dialogue_accepted.png");
         yield return Press(Key.E);
-        TeleportPlayer(new Vector2Int(23, 14));
+        TeleportPlayer(Old(23, 14));
         yield return Press(Key.Space);
         yield return Press(Key.W);
         yield return Frames(300);
@@ -394,7 +394,7 @@ public partial class AgentPlaytest {
         yield return Frames(3);
         yield return Press(Key.S);
         yield return Press(Key.S);
-        Check("Neben dem Bewohner auf (6,4)", P.GetXY() == new Vector2Int(6, 4), P.GetXY().ToString());
+        Check("Neben dem Bewohner auf (6,4)", P.GetXY() == Old(6, 4), P.GetXY().ToString());
         yield return AcceptOffer();
         Check("Annehmen gibt nicht sofort ab", TheQuest.state == QuestState.Accepted && Has(ring));
         yield return Press(Key.E);

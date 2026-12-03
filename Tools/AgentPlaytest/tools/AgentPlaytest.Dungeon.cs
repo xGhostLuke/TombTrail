@@ -20,13 +20,13 @@ using UnityEngine.Tilemaps;
 // (RunSession). Tile indices: column + 1, row.
 public partial class AgentPlaytest {
     private const string DungeonScene = "Assets/Scenes/Dungeon1.unity";
-    private static readonly Vector2Int DgStairs = new Vector2Int(7, 2);
-    private static readonly Vector2Int DgStart = new Vector2Int(7, 3);
-    private static readonly Vector2Int DgBat = new Vector2Int(12, 9);
-    private static readonly Vector2Int DgGuardian = new Vector2Int(36, 19);
-    private static readonly Vector2Int DgSkeleton = new Vector2Int(24, 7);
-    private static readonly Vector2Int OwStairs = new Vector2Int(79, 21);
-    private static readonly Vector2Int OwNextToStairs = new Vector2Int(78, 21);
+    private Vector2Int DgStairs { get { return Old(7, 2); } }
+    private Vector2Int DgStart { get { return Old(7, 3); } }
+    private Vector2Int DgBat { get { return Old(12, 9); } }
+    private Vector2Int DgGuardian { get { return Old(36, 19); } }
+    private Vector2Int DgSkeleton { get { return Old(24, 7); } }
+    private Vector2Int OwStairs { get { return Old(79, 21); } }
+    private Vector2Int OwNextToStairs { get { return Old(78, 21); } }
 
     public static void RunDungeon() {
         Environment.SetEnvironmentVariable("AGENT_SCENE", DungeonScene);
@@ -92,7 +92,7 @@ public partial class AgentPlaytest {
         for (int r = 0; r < rows.Length; r++) {
             for (int c = 0; c < rows[r].Length; c++) {
                 bool wall = rows[r][c] == '#';
-                bool obstacle = GC.GetTileValue(c + 1, r) == TileValue.Obstacle;
+                bool obstacle = TileAt(Old(c + 1, r)) == TileValue.Obstacle;
                 if (wall != obstacle) {
                     mismatches++;
                     if (first == "") first = "(" + (c + 1) + "," + r + ") '" + rows[r][c] + "'";
@@ -106,15 +106,15 @@ public partial class AgentPlaytest {
         Check("9 Spawns unter MapSpawns (8 Gegner, Treppe)", spawnRoot != null && spawnRoot.transform.childCount == 9, spawnRoot == null ? "kein MapSpawns" : "children=" + spawnRoot.transform.childCount);
         Check("Alle Gegner aus der Karte", enemies.Length == 8 && enemies.All(e => e.transform.parent == spawnRoot.transform), "Gegner " + enemies.Length);
         Check("5 Skelette auf s", enemies.Count(e => e.GetEntityName() == "Skeleton") == 5
-            && enemies.Where(e => e.GetEntityName() == "Skeleton").All(e => rows[e.GetXY().y][e.GetXY().x - 1] == 's'));
+            && enemies.Where(e => e.GetEntityName() == "Skeleton").All(e => TextAt(rows, e.GetXY()) == 's'));
         Check("2 Fledermäuse auf c", enemies.Count(e => e.GetEntityName() == "Bat") == 2
-            && enemies.Where(e => e.GetEntityName() == "Bat").All(e => rows[e.GetXY().y][e.GetXY().x - 1] == 'c'));
+            && enemies.Where(e => e.GetEntityName() == "Bat").All(e => TextAt(rows, e.GetXY()) == 'c'));
         var guardian = enemies.FirstOrDefault(e => e.GetEntityName() == "The Tallyman");
         Check("Gruftwächter auf " + Coord(DgGuardian) + ", 40 Leben, Schaden 12", guardian != null && guardian.GetXY() == DgGuardian && guardian.GetMaxHealth() == 40 && guardian.GetHealth() == 40 && guardian.GetAttackDamage() == 12,
             guardian == null ? "fehlt" : guardian.GetXY() + " hp " + guardian.GetHealth() + "/" + guardian.GetMaxHealth() + " dmg " + guardian.GetAttackDamage());
 
         var exits = FindObjectsByType<SceneExit>();
-        Check("Genau eine Treppe nach oben auf " + Coord(DgStairs), exits.Length == 1 && exits[0].GetXY() == DgStairs && rows[DgStairs.y][DgStairs.x - 1] == '<',
+        Check("Genau eine Treppe nach oben auf " + Coord(DgStairs), exits.Length == 1 && exits[0].GetXY() == DgStairs && TextAt(rows, DgStairs) == '<',
             string.Join(", ", exits.Select(e => e.name + " " + e.GetXY())));
         if (exits.Length == 1) {
             Check("Treppe führt nach OpenWorld zu dungeon1_down", exits[0].GetExitId() == "dungeon1_up" && exits[0].GetTargetScene() == "OpenWorld" && exits[0].GetTargetExitId() == "dungeon1_down");
@@ -162,7 +162,7 @@ public partial class AgentPlaytest {
                 continue;
             }
             var bfs = PathTo(beside.Value);
-            var astar = pf.FindPath(pf.nodes[start.x, start.y], pf.nodes[beside.Value.x, beside.Value.y]);
+            var astar = pf.FindPath(pf.NodeAt(new Vector2Int(start.x, start.y)), pf.NodeAt(new Vector2Int(beside.Value.x, beside.Value.y)));
             bool ok = bfs != null && astar != null && astar.Count <= bfs.Count;
             Check("Weg zu " + t.Key, ok, "bfs=" + (bfs == null ? "null" : bfs.Count.ToString()) + " astar=" + (astar == null ? "null" : astar.Count.ToString()));
             if (astar != null && astar.Count > longest) {
@@ -346,7 +346,7 @@ public partial class AgentPlaytest {
         Check("Kamera auf dem Spieler", CameraOnPlayer, CameraText);
         Check("Nebel offen um den Spieler, Gruft dunkel", FogAt(Fog, P.GetXY()) == FogTiles[2] && FogAt(Fog, DgGuardian) == FogTiles[0]);
         var pf = FindAnyObjectByType<PathfindingScript>();
-        Check("A* auf der Dungeon-Karte", pf.nodes.GetLength(0) == 40 && pf.FindPath(pf.nodes[DgBat.x, DgBat.y], pf.nodes[DgStart.x, DgStart.y + 1]) != null);
+        Check("A* auf der Dungeon-Karte", pf.nodes.GetLength(0) == 40 && pf.FindPath(pf.NodeAt(new Vector2Int(DgBat.x, DgBat.y)), pf.NodeAt(new Vector2Int(DgStart.x, DgStart.y + 1))) != null);
         SnapSized("dungeon_arrival.png", 1920, 1080);
 
         sw.Restart();
@@ -369,13 +369,13 @@ public partial class AgentPlaytest {
         bool same = true;
         string firstDiff = "";
         for (int i = 0; i < 10; i++) {
-            foreach (var leg in new[] { new { key = Key.D, scene = "Dungeon1", tile = DgStart }, new { key = Key.W, scene = "OpenWorld", tile = OwNextToStairs } }) {
+            foreach (var leg in new[] { new { key = Key.D, scene = "Dungeon1", tile = (Func<Vector2Int>)(() => DgStart) }, new { key = Key.W, scene = "OpenWorld", tile = (Func<Vector2Int>)(() => OwNextToStairs) } }) {
                 sw.Restart();
                 yield return Press(leg.key);
                 yield return WaitForScene(leg.scene);
                 sw.Stop();
                 durations.Add(sw.Elapsed.TotalMilliseconds);
-                bool ok = SceneName == leg.scene && PlayerCount == 1 && P.GetXY() == leg.tile && PlayerValues() == values && PackValues() == pack && CameraOnPlayer;
+                bool ok = SceneName == leg.scene && PlayerCount == 1 && P.GetXY() == leg.tile() && PlayerValues() == values && PackValues() == pack && CameraOnPlayer;
                 if (!ok && same) {
                     same = false;
                     firstDiff = "Runde " + (i + 1) + " " + SceneName + " " + P.GetXY() + " Player " + PlayerCount + " " + PlayerValues() + " | " + PackValues();

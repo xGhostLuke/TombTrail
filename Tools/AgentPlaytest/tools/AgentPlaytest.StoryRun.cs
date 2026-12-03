@@ -14,12 +14,12 @@ using UnityEngine.InputSystem;
 // Wenna's shop and Tamsin's count. Registered in AddStorySteps (AgentPlaytest.Story.cs).
 public partial class AgentPlaytest {
     // The new villagers of the village (map notes W, M, K; tile index = text column + 1).
-    private static readonly Vector2Int OwWenna = new Vector2Int(19, 22);
-    private static readonly Vector2Int OwBram = new Vector2Int(16, 28);
-    private static readonly Vector2Int OwTamsin = new Vector2Int(20, 28);
-    private static readonly Vector2Int OwNextToWenna = new Vector2Int(19, 23);
-    private static readonly Vector2Int OwNextToBram = new Vector2Int(16, 27);
-    private static readonly Vector2Int OwNextToTamsin = new Vector2Int(20, 27);
+    private Vector2Int OwWenna { get { return Old(19, 22); } }
+    private Vector2Int OwBram { get { return Old(16, 28); } }
+    private Vector2Int OwTamsin { get { return Old(20, 28); } }
+    private Vector2Int OwNextToWenna { get { return Old(19, 23); } }
+    private Vector2Int OwNextToBram { get { return Old(16, 27); } }
+    private Vector2Int OwNextToTamsin { get { return Old(20, 27); } }
 
     // Own entry point: ST2 plays three long runs, so it has its own Unity run (the watchdog counts 300 s per run).
     public static void RunStory() {

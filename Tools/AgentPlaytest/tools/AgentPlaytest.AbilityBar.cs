@@ -57,7 +57,8 @@ public partial class AgentPlaytest {
 
     private bool AbOpen(Vector2Int t) {
         var size = GC.getMapSize();
-        if (t.x < 2 || t.y < 2 || t.x > size.x - 3 || t.y > size.y - 3) return false;
+        var o = ToOld(t); // the margins were written for the old tile index
+        if (o.x < 2 || o.y < 2 || o.x > size.x - 3 || o.y > size.y - 3) return false;
         return t == P.GetXY() || GC.GetTileValue(t.x, t.y) == TileValue.Empty;
     }
 

@@ -69,7 +69,7 @@ public partial class AgentPlaytest : MonoBehaviour {
             yield return Reload();
             // The step tests expect Bat (2) next to the start tile; step 11 moved it away. Not on the map scenes
             // (MB, OW, SC) and not for the turn timing (T0), which walks east from the start.
-            if (!s.Key.StartsWith("S11") && !s.Key.StartsWith("MB") && !s.Key.StartsWith("OW") && !s.Key.StartsWith("SC") && !s.Key.StartsWith("ST") && !s.Key.StartsWith("DG") && !s.Key.StartsWith("IN") && !s.Key.StartsWith("T0")) TeleportEnemy("Bat (2)", new Vector2Int(6, 2));
+            if (!s.Key.StartsWith("S11") && !s.Key.StartsWith("MB") && !s.Key.StartsWith("OW") && !s.Key.StartsWith("SC") && !s.Key.StartsWith("ST") && !s.Key.StartsWith("DG") && !s.Key.StartsWith("IN") && !s.Key.StartsWith("T0")) TeleportEnemy("Bat (2)", Old(6, 2));
             Debug.Log("[PLAYTEST] --- " + s.Key);
             yield return s.Value();
             Check(s.Key + ": keine rote Meldung", errors.Count == 0, string.Join(" | ", errors.Take(3)));
@@ -93,6 +93,30 @@ public partial class AgentPlaytest : MonoBehaviour {
         SetF(e, "y", to.y);
         GC.SetTile(to.x, to.y, TileValue.Enemy);
         e.transform.position = GC.TileToWorldCoordinate(to.x, to.y);
+    }
+
+    // Plan "TombTrail Kartensystem", step 2: every tile is a world tile now (WorldPos: x east, y south, Unity position
+    // (x, -y)). The checks were written with the old tile index of a scene; Old(x, y) turns one into the world tile of
+    // the active scene, ToOld goes back. Text maps are indexed with the old one: row = old y, column = old x - 1.
+    private Vector2Int Old(int x, int y) {
+        return GC.SceneIndexToWorld(x, y);
+    }
+
+    private Vector2Int ToOld(Vector2Int tile) {
+        return tile - Old(0, 0);
+    }
+
+    private TileValue TileAt(Vector2Int tile) {
+        return GC.GetTileValue(tile.x, tile.y);
+    }
+
+    private bool ValidAt(Vector2Int tile) {
+        return GC.IsValidTile(tile.x, tile.y);
+    }
+
+    private char TextAt(string[] rows, Vector2Int tile) {
+        var old = ToOld(tile);
+        return rows[old.y][old.x - 1];
     }
 
     private IEnumerator Frames(int n) {
@@ -217,8 +241,8 @@ public partial class AgentPlaytest : MonoBehaviour {
 
     // Kills Bat (2) next to the start tile with two real clicks.
     private IEnumerator KillBat2() {
-        yield return Click(new Vector2Int(6, 2));
-        yield return Click(new Vector2Int(6, 2));
+        yield return Click(Old(6, 2));
+        yield return Click(Old(6, 2));
     }
 
     private Dictionary<string, Func<IEnumerator>> Scenarios() {
