@@ -151,7 +151,8 @@ public partial class AgentPlaytest {
         Check("Alle " + walkable + " begehbaren Felder vom Start erreichbar", seen.Count == walkable, "erreicht " + seen.Count);
 
         var pf = FindAnyObjectByType<PathfindingScript>();
-        Check("A*-Knoten 40x25", pf.nodes != null && pf.nodes.GetLength(0) == 40 && pf.nodes.GetLength(1) == 25, pf.nodes == null ? "null" : pf.nodes.GetLength(0) + "x" + pf.nodes.GetLength(1));
+        // Step 3b: A* has no node array any more, it searches the WorldMap of the GameController (in a window).
+        Check("A* sucht auf der Karte 40x25", GC.GetMapBounds().width == 40 && GC.GetMapBounds().height == 25, GC.GetMapBounds().ToString());
         var targets = FindObjectsByType<EnemyController>().Select(e => new KeyValuePair<string, Vector2Int>(e.name, e.GetXY())).ToList();
         int longest = 0;
         string longestName = "";
@@ -162,7 +163,7 @@ public partial class AgentPlaytest {
                 continue;
             }
             var bfs = PathTo(beside.Value);
-            var astar = pf.FindPath(pf.NodeAt(new Vector2Int(start.x, start.y)), pf.NodeAt(new Vector2Int(beside.Value.x, beside.Value.y)));
+            var astar = pf.FindPath(start, beside.Value);
             bool ok = bfs != null && astar != null && astar.Count <= bfs.Count;
             Check("Weg zu " + t.Key, ok, "bfs=" + (bfs == null ? "null" : bfs.Count.ToString()) + " astar=" + (astar == null ? "null" : astar.Count.ToString()));
             if (astar != null && astar.Count > longest) {
@@ -346,7 +347,7 @@ public partial class AgentPlaytest {
         Check("Kamera auf dem Spieler", CameraOnPlayer, CameraText);
         Check("Nebel offen um den Spieler, Gruft dunkel", FogAt(Fog, P.GetXY()) == FogTiles[2] && FogAt(Fog, DgGuardian) == FogTiles[0]);
         var pf = FindAnyObjectByType<PathfindingScript>();
-        Check("A* auf der Dungeon-Karte", pf.nodes.GetLength(0) == 40 && pf.FindPath(pf.NodeAt(new Vector2Int(DgBat.x, DgBat.y)), pf.NodeAt(new Vector2Int(DgStart.x, DgStart.y + 1))) != null);
+        Check("A* auf der Dungeon-Karte", GC.GetMapBounds().width == 40 && pf.FindPath(DgBat, DgStart + Vector2Int.up) != null);
         SnapSized("dungeon_arrival.png", 1920, 1080);
 
         sw.Restart();

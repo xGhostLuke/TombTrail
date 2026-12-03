@@ -275,6 +275,7 @@ public partial class AgentPlaytest {
         SetF(bat, "y", beside.Value.y);
         GC.SetTile(beside.Value.x, beside.Value.y, TileValue.Enemy);
         bat.transform.position = GC.TileToWorldCoordinate(beside.Value.x, beside.Value.y);
+        GC.UpdateEnemyRegister(bat); // a teleport bypasses Move: keep the register of the chunk right
         GameSession.Run.SetCooldown("brace", 4);
         GameSession.Run.SetCooldown("field_dressing", 10);
         Check("Fledermaus anliegend: ein Gegner ist wach", GC.AnyEnemyAwake());

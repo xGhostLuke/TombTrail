@@ -183,13 +183,12 @@ public partial class AgentPlaytest {
         Check("KS1 " + size + ": zwanzig Züge gezählt", GC.GetRoundNumber() == round + 20 && P.GetXY() == start, "Runde " + GC.GetRoundNumber() + " " + P.GetXY());
 
         // Enemy turn at the start: every enemy of the map is visited, only those in view act.
-        var enemyList = (GameObject[])F(GC, "enemyList");
-        int enemyCount = enemyList.Count(e => e != null);
+        int enemyCount = GC.Enemies.Count(); // all registers (every chunk is active until step 6)
         sw.Restart();
         for (int i = 0; i < 10; i++) GC.EndPlayerTurn();
         sw.Stop();
         double enemyMs = sw.Elapsed.TotalMilliseconds / 10.0;
-        // The same with a bat in view that walks towards the player: A* over the whole node array (as OW5, positions of the first map block).
+        // The same with a bat in view that walks towards the player: A* in the window around bat and player (as OW5, positions of the first map block).
         TeleportPlayerWithCamera(Old(36, 27));
         SetF(P, "maxHealth", 100000);
         SetF(P, "health", 100000);
@@ -205,7 +204,7 @@ public partial class AgentPlaytest {
         }
         yield return Frames(2);
         long memC = Profiler.GetTotalAllocatedMemoryLong(), monoC = Profiler.GetMonoUsedSizeLong();
-        Check("KS1 " + size + ": Gegner in der Liste", enemyCount > 0, "enemyList=" + enemyCount);
+        Check("KS1 " + size + ": Gegner in der Liste", enemyCount > 0, "Register=" + enemyCount);
 
         long bytes = long.Parse(info["bytes"]);
         Debug.Log("[PLAYTEST] KS1 Karte | Bau (MapBuilder) | Kacheln / Tilemaps | GameObjects (Gegner) | Szene auf Platte | Play bis 1. Frame | Szenenstart bis Start fertig | davon PrintTilesArray allein | Szenenstart bis 1. Zug | Spielerzug (Mittel 20) | Gegnerzug (alle) | Gegnerzug mit Bat in Sicht | Speicher Bau (alloziert) | Speicher Szenenstart | Speicher am Ende");

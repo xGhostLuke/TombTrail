@@ -86,6 +86,7 @@ public partial class AgentPlaytest {
         SetF(e, "y", to.y);
         GC.SetTile(to.x, to.y, TileValue.Enemy);
         e.transform.position = GC.TileToWorldCoordinate(to.x, to.y);
+        GC.UpdateEnemyRegister(e); // a teleport bypasses Move: keep the register of the chunk right
         SetF(e, "attackDamage", 1); // the tests are about the bar, not about survival
         SetF(e, "health", e.GetMaxHealth());
         if (stay) SetF(e, "viewingDistance", 0);

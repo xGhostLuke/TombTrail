@@ -233,10 +233,10 @@ public partial class AgentPlaytest {
                 continue;
             }
             var bfs = PathTo(beside.Value); // the driver's breadth-first search on the live tile array
-            var astar = pf.FindPath(pf.NodeAt(new Vector2Int(start.x, start.y)), pf.NodeAt(new Vector2Int(beside.Value.x, beside.Value.y))); // the game's A*
-            // A* builds its nodes once at start, before the entities register, so it walks through the training dummy on
-            // the road and is up to two tiles shorter eastwards (known, plan "Danach"). Longer than the BFS would be a bug.
-            bool ok = bfs != null && astar != null && astar.Count <= bfs.Count && bfs.Count - astar.Count <= 2;
+            var astar = pf.FindPath(start, beside.Value); // the game's A*
+            // Since step 3b A* searches the live WorldMap with the same rule as the BFS (figures block, the target does not),
+            // so it walks around the training dummy on the road too: both are shortest paths and exactly as long.
+            bool ok = bfs != null && astar != null && astar.Count == bfs.Count;
             Check("Weg zu " + t.Key, ok, "bfs=" + (bfs == null ? "null" : bfs.Count.ToString()) + " astar=" + (astar == null ? "null" : astar.Count.ToString()));
             if (astar != null && astar.Count > longest) {
                 longest = astar.Count;

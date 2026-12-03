@@ -78,13 +78,14 @@ public partial class AgentPlaytest {
             DisplayValues() + " dmg " + P.GetAttackDamage());
 
         // On foot to the stairs, from the village.
-        int entranceHp = -1, stairsHp = -1, hits = 0, waits = 0, steps = 0, quietWaits = 0, turns = 0, maxHp = P.GetMaxHealth();
+        int entranceHp = -1, stairsHp = -1, hits = 0, waits = 0, steps = 0, quietWaits = 0, turns = 0, maxHp = P.GetMaxHealth(), maxAdjacent = 0;
         bool arrived = false;
         for (int i = 0; i < 400 && P.GetIsAlive() && !GC.IsGameOver(); i++) {
             var me = P.GetXY();
             if (entranceHp < 0 && me.x >= 61) entranceHp = P.GetHealth();
             var foes = FindObjectsByType<EnemyController>().Where(e => e.GetIsAlive() && e.getStatus() == EntityStatus.Hostile && e.GetEntityName() != "Dummie").ToArray();
             var adjacent = foes.FirstOrDefault(e => GC.GetDistanceToTile(me.x, me.y, e.GetXY().x, e.GetXY().y) == 1);
+            maxAdjacent = Mathf.Max(maxAdjacent, foes.Count(e => GC.GetDistanceToTile(me.x, me.y, e.GetXY().x, e.GetXY().y) == 1));
             if (adjacent != null) {
                 CameraOnPlayer2();
                 yield return Click(adjacent.GetXY());
@@ -119,9 +120,18 @@ public partial class AgentPlaytest {
             if (arrived) break;
         }
         if (arrived) yield return WaitForScene("Dungeon1");
-        Debug.Log("[PLAYTEST] KAMPF Höhle " + variant + ": Leben am Höhleneingang " + entranceHp + "/" + maxHp + ", an der Treppe " + stairsHp + "/" + maxHp + ", " + turns + " Züge (" + steps + " Schritte, " + hits + " Schläge, " + waits + " Wartezüge)");
-        Check(v + "Höhleneingang und Treppe erreicht", entranceHp > 0 && arrived, "Eingang " + entranceHp + " Treppe " + stairsHp);
-        Check(v + "Dungeon1 geladen, Spieler lebt", SceneName == "Dungeon1" && P.GetHealth() > 0 && P.GetIsAlive(), SceneName + " hp " + P.GetHealth());
+        Debug.Log("[PLAYTEST] KAMPF Höhle " + variant + ": Leben am Höhleneingang " + entranceHp + "/" + maxHp + ", an der Treppe " + stairsHp + "/" + maxHp + ", " + turns + " Züge (" + steps + " Schritte, " + hits + " Schläge, " + waits + " Wartezüge), höchstens "
+            + maxAdjacent + " Gegner gleichzeitig angrenzend" + (P.GetIsAlive() ? "" : ", tot auf " + ToOld(P.GetXY())));
+        if (careful) {
+            Check(v + "Höhleneingang und Treppe erreicht", entranceHp > 0 && arrived, "Eingang " + entranceHp + " Treppe " + stairsHp);
+            Check(v + "Dungeon1 geladen, Spieler lebt", SceneName == "Dungeon1" && P.GetHealth() > 0 && P.GetIsAlive(), SceneName + " hp " + P.GetHealth());
+        } else {
+            // Since step 3b (A* sees the figures) the second skeleton of the east room walks around the first instead of
+            // queueing behind it, so both strike together; walking straight in no longer survives with the Broken Sword
+            // (before 3b: 20/60 at the stairs; now dead on (74,25)). Balancing is Luke's call; this checks the new rule.
+            Check(v + "Höhleneingang erreicht", entranceHp > 0, "Eingang " + entranceHp + " Treppe " + stairsHp);
+            Check(v + "Skelette gehen umeinander herum und greifen zu zweit an", maxAdjacent >= 2, "höchstens " + maxAdjacent + " angrenzend, " + SceneName + " hp " + P.GetHealth());
+        }
     }
 }
 #endif

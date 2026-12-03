@@ -136,8 +136,7 @@ public partial class AgentPlaytest {
 
     private EnemyController AdjacentEnemy() {
         var me = P.GetXY();
-        foreach (var go in (GameObject[])F(GC, "enemyList")) {
-            var e = go.GetComponent<EnemyController>();
+        foreach (var e in GC.Enemies) {
             if (e != null && e.GetIsAlive() && e.getStatus() == EntityStatus.Hostile && GC.GetDistanceToTile(me.x, me.y, e.GetXY().x, e.GetXY().y) == 1) return e;
         }
         return null;
@@ -198,8 +197,7 @@ public partial class AgentPlaytest {
         var me = P.GetXY();
         Vector2Int best = goal;
         int bestDist = 6;
-        foreach (var go in (GameObject[])F(GC, "enemyList")) {
-            var e = go.GetComponent<EnemyController>();
+        foreach (var e in GC.Enemies) {
             if (e == null || !e.GetIsAlive() || e.getStatus() != EntityStatus.Hostile) continue;
             int d = GC.GetDistanceToTile(me.x, me.y, e.GetXY().x, e.GetXY().y);
             if (d < bestDist && PathTo(e.GetXY()) != null) {
@@ -213,8 +211,7 @@ public partial class AgentPlaytest {
     // Sensible play: a bat two tiles away is allowed to come adjacent, so it spends its turn moving.
     private bool HostileTwoAway() {
         var me = P.GetXY();
-        foreach (var go in (GameObject[])F(GC, "enemyList")) {
-            var e = go.GetComponent<EnemyController>();
+        foreach (var e in GC.Enemies) {
             if (e == null || !e.GetIsAlive() || e.getStatus() != EntityStatus.Hostile) continue;
             if (GC.GetDistanceToTile(me.x, me.y, e.GetXY().x, e.GetXY().y) == 2) return true;
         }
@@ -384,7 +381,7 @@ public partial class AgentPlaytest {
         var spawn = new[] { Old(6, 4), Old(6, 3) }.First(t => GC.IsTileEmpty(t.x, t.y));
         SetF(bat, "x", spawn.x);
         SetF(bat, "y", spawn.y);
-        SetF(GC, "enemyList", ((GameObject[])F(GC, "enemyList")).Concat(new[] { go }).ToArray());
+        // No list to extend any more: the bat registers itself in its Start (GameController.RegisterEnemy).
         yield return Frames(2);
         Check("Prefab: Pathfinding gesetzt, Sichtweite 10", F(bat, "pathfindingScript") != null && (int)F(bat, "viewingDistance") == 10);
         int hp = P.GetHealth();

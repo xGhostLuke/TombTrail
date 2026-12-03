@@ -29,7 +29,11 @@ using Debug = UnityEngine.Debug;
 //     fog state of every tile (seen flag and fog tile) equals a full pass over the map, replayed from scratch with the same
 //     history of player positions (the full pass is ShadowMapController.UpdateShadowMap(area) with the whole map as area,
 //     i.e. the algorithm as it was before 3a).
-// More KS3 checks (3b ...): one method per check, one line in AddWindowSteps, key "T0 KS3 <name>"; every result line is "[PLAYTEST] KS3 ...".
+// 3b: A* searches the WorldMap in a window around start and target (figures block except the target, node budget), enemies
+//   stand in the register of their chunk:
+//   - "T0 KS3 A* um die Puppe", "... über Chunkgrenzen", "... Knotenbudget", "... wie der alte A*" (same path as the former
+//     linear-list A* with the same walk rule wherever the old path lies inside the window), "T0 KS3 Gegnerregister".
+// More KS3 checks: one method per check, one line in AddWindowSteps, key "T0 KS3 <name>"; every result line is "[PLAYTEST] KS3 ...".
 //   AGENT_KS_MAPDIR=<dir with ks_320x320.txt from make_measure_map.py> run-locked.sh AgentPlaytest.RunWindow <log> noquit   (run-window.sh does both)
 // Keys start with "T0 ": AgentPlaytest.Start leaves "Bat (2)" alone for that prefix.
 public partial class AgentPlaytest {
@@ -64,7 +68,12 @@ public partial class AgentPlaytest {
         d["T0 KS3 Zugdauer"] = KS3Turns;
         d["T0 KS3 Nebel 80x50"] = () => KS3Fog(OpenWorldScene, "80x50");
         d["T0 KS3 Nebel 320x320"] = () => KS3Fog(Ks3Scene320, "320x320");
-        // 3b: d["T0 KS3 A* um die Puppe"] = KS3PuppetPath; ...
+        // 3b: A* on the WorldMap (figures block except the target, window, node budget), enemy registers per chunk.
+        d["T0 KS3 A* um die Puppe"] = KS3PuppetPath;
+        d["T0 KS3 A* über Chunkgrenzen"] = KS3BorderPath;
+        d["T0 KS3 A* Knotenbudget"] = KS3Budget;
+        d["T0 KS3 A* wie der alte A*"] = KS3SameAsOld;
+        d["T0 KS3 Gegnerregister"] = KS3Registers;
     }
 
     // Loads a scene (in the build settings or a throwaway one) like a scene start: new session, Awake/Start, then a few frames.
@@ -239,6 +248,289 @@ public partial class AgentPlaytest {
         yield return Ks3Teleport(start, history);
         yield return Frames(2);
         yield return Ks3FogCheckpoint(size + " nach Rückkehr", history);
+    }
+
+    // ---- 3b: A* on the WorldMap ----
+
+    // Breadth-first search with the rule of PathTo (figures block, the goal does not), from any start; same neighbours.
+    private List<Vector2Int> Ks3Bfs(Vector2Int start, Vector2Int goal) {
+        var prev = new Dictionary<Vector2Int, Vector2Int> { [start] = start };
+        var q = new Queue<Vector2Int>();
+        q.Enqueue(start);
+        var dirs = new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        while (q.Count > 0) {
+            var c = q.Dequeue();
+            if (c == goal) break;
+            foreach (var d in dirs) {
+                var n = c + d;
+                if (prev.ContainsKey(n) || !ValidAt(n)) continue;
+                if (n != goal && TileAt(n) != TileValue.Empty) continue;
+                prev[n] = c;
+                q.Enqueue(n);
+            }
+        }
+        if (!prev.ContainsKey(goal)) return null;
+        var path = new List<Vector2Int>();
+        for (var c = goal; c != start; c = prev[c]) path.Add(c);
+        path.Reverse();
+        return path;
+    }
+
+    // "" if the path goes from next to start to the goal in single steps and enters no occupied tile but the goal; else the first fault.
+    private string Ks3PathFault(Vector2Int start, Vector2Int goal, List<Vector2Int> path) {
+        if (path == null) return "kein Weg";
+        var prev = start;
+        for (int i = 0; i < path.Count; i++) {
+            var t = path[i];
+            if (Mathf.Abs(t.x - prev.x) + Mathf.Abs(t.y - prev.y) != 1) return "Sprung " + ToOld(prev) + " -> " + ToOld(t);
+            if (t != goal && TileAt(t) != TileValue.Empty) return "belegt/Wand " + ToOld(t) + " " + TileAt(t);
+            prev = t;
+        }
+        return prev == goal ? "" : "endet auf " + ToOld(prev);
+    }
+
+    private string Ks3Old(List<Vector2Int> path) {
+        return path == null ? "null" : string.Join(" ", path.Select(t => { var o = ToOld(t); return o.x + "," + o.y; }));
+    }
+
+    private static int Ks3Len(List<Vector2Int> path) {
+        return path == null ? -1 : path.Count;
+    }
+
+    // The known bug before 3b: A* built its nodes before the figures and walked through the training dummy on the road.
+    private IEnumerator KS3PuppetPath() {
+        yield return Frames(2);
+        var pf = FindAnyObjectByType<PathfindingScript>();
+        var dummy = FindObjectsByType<EnemyController>(FindObjectsSortMode.None).First(e => e.GetEntityName() == "Dummie");
+        var start = P.GetXY();
+        var goal = Old(22, 25); // two tiles behind the dummy on the same row: the straight line runs through it
+        Check("KS3 A* Puppe: Spieler auf (18,25), Puppe auf (20,25), Ziel (22,25) frei", start == OwStart && dummy.GetXY() == Old(20, 25) && TileAt(goal) == TileValue.Empty,
+            ToOld(start) + " " + ToOld(dummy.GetXY()) + " " + TileAt(goal));
+        var path = pf.FindPath(start, goal);
+        var bfs = Ks3Bfs(start, goal);
+        Debug.Log("[PLAYTEST] KS3 A* Puppe: Weg (alte Indizes) " + Ks3Old(path) + ", expandiert " + pf.LastExpanded + ", Fenster " + pf.LastWindow);
+        Check("KS3 A* Puppe: Weg gefunden, so lang wie die Breitensuche", path != null && bfs != null && path.Count == bfs.Count, "astar=" + Ks3Len(path) + " bfs=" + Ks3Len(bfs));
+        Check("KS3 A* Puppe: Umweg um die Puppe (länger als die Luftlinie 4, Puppenfeld nicht im Weg)", path != null && path.Count > 4 && !path.Contains(dummy.GetXY()), Ks3Old(path));
+        string fault = Ks3PathFault(start, goal, path);
+        Check("KS3 A* Puppe: Weg zusammenhängend, betritt kein belegtes Feld", fault == "", fault);
+        // The target itself may be occupied (an enemy's target is the player).
+        var toDummy = pf.FindPath(start, dummy.GetXY());
+        string faultDummy = Ks3PathFault(start, dummy.GetXY(), toDummy);
+        Check("KS3 A* Puppe: belegtes Ziel erlaubt (Weg endet auf der Puppe, so lang wie die BFS)", faultDummy == "" && Ks3Len(toDummy) == Ks3Len(Ks3Bfs(start, dummy.GetXY())),
+            faultDummy + " " + Ks3Old(toDummy));
+        var again = pf.FindPath(start, goal);
+        Check("KS3 A* Puppe: gleiche Eingabe, gleicher Weg", path != null && again != null && again.SequenceEqual(path), Ks3Old(again));
+    }
+
+    private IEnumerator KS3BorderPath() {
+        yield return Frames(2);
+        var pf = FindAnyObjectByType<PathfindingScript>();
+        // Road east over x 31/32 (chunk x 0 -> 1), path south over world y -33/-32 (chunk y -2 -> -1).
+        var legs = new[] { new { a = Old(28, 25), b = Old(36, 25), label = "x 31/32" }, new { a = Old(17, 14), b = Old(17, 19), label = "y -33/-32" } };
+        foreach (var leg in legs) {
+            var path = pf.FindPath(leg.a, leg.b);
+            var bfs = Ks3Bfs(leg.a, leg.b);
+            Check("KS3 A* Chunkgrenze " + leg.label + ": Weg gefunden, so lang wie die Breitensuche", path != null && bfs != null && path.Count == bfs.Count,
+                "astar=" + Ks3Len(path) + " bfs=" + Ks3Len(bfs) + " " + Ks3Old(path));
+            int crossings = 0;
+            if (path != null) {
+                var prev = leg.a;
+                foreach (var t in path) {
+                    if (new WorldPos(t.x, t.y).Chunk != new WorldPos(prev.x, prev.y).Chunk) crossings++;
+                    prev = t;
+                }
+            }
+            string fault = Ks3PathFault(leg.a, leg.b, path);
+            Check("KS3 A* Chunkgrenze " + leg.label + ": Weg geht über die Grenze (" + new WorldPos(leg.a.x, leg.a.y).Chunk + " -> " + new WorldPos(leg.b.x, leg.b.y).Chunk + "), zusammenhängend",
+                crossings == 1 && fault == "", "Wechsel=" + crossings + " " + fault);
+        }
+    }
+
+    private IEnumerator KS3Budget() {
+        yield return Frames(2);
+        var pf = FindAnyObjectByType<PathfindingScript>();
+        var start = P.GetXY();
+
+        // (1) Unreachable: a free tile walled in for this check (its empty neighbours become obstacles, then back).
+        var island = Ks3FreeNear(Old(30, 33));
+        var walled = new List<Vector2Int>();
+        foreach (var d in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right }) {
+            var n = island + d;
+            if (TileAt(n) == TileValue.Empty) {
+                GC.SetTile(n.x, n.y, TileValue.Obstacle);
+                walled.Add(n);
+            }
+        }
+        var sw = Stopwatch.StartNew();
+        var none = pf.FindPath(start, island);
+        sw.Stop();
+        int expanded = pf.LastExpanded, area = pf.LastWindow.width * pf.LastWindow.height;
+        var bfsNone = Ks3Bfs(start, island);
+        foreach (var n in walled) GC.SetTile(n.x, n.y, TileValue.Empty);
+        Debug.Log("[PLAYTEST] KS3 A* Budget: eingeschlossenes Ziel " + ToOld(island) + ", expandiert " + expanded + " von " + area + " Feldern des Fensters " + pf.LastWindow + ", "
+            + sw.Elapsed.TotalMilliseconds.ToString("F3", CultureInfo.InvariantCulture) + " ms");
+        Check("KS3 A* Budget: unerreichbares Ziel -> kein Weg (null), die BFS findet auch keinen", none == null && bfsNone == null && walled.Count > 0, "astar=" + Ks3Len(none) + " bfs=" + Ks3Len(bfsNone));
+        Check("KS3 A* Budget: Suche bleibt im Fenster (expandiert <= Fensterfläche) und hängt nicht (< 50 ms)", expanded > 0 && expanded <= area && sw.Elapsed.TotalMilliseconds < 50,
+            "expandiert=" + expanded + " Fläche=" + area + " ms=" + sw.Elapsed.TotalMilliseconds.ToString("F3", CultureInfo.InvariantCulture));
+
+        // (2) The budget stops a search that would find its target: one expansion short gives null, the exact need the same path.
+        var far = Old(36, 25);
+        var full = pf.FindPath(start, far);
+        int needed = pf.LastExpanded;
+        var cut = pf.FindPath(start, far, PathfindingScript.DefaultMargin, needed - 1);
+        int cutExpanded = pf.LastExpanded;
+        Check("KS3 A* Budget: Budget eins unter Bedarf -> null, genau so viele Felder expandiert", full != null && cut == null && cutExpanded == needed - 1,
+            "Bedarf=" + needed + " expandiert=" + cutExpanded + " Weg=" + Ks3Len(cut));
+        var exact = pf.FindPath(start, far, PathfindingScript.DefaultMargin, needed);
+        Check("KS3 A* Budget: Budget = Bedarf -> derselbe Weg wie ohne Budget", full != null && exact != null && exact.SequenceEqual(full), Ks3Len(full) + " / " + Ks3Len(exact));
+    }
+
+    // The A* before 3b, rebuilt as it was (linear open list, first entry with the lowest f, then h; neighbours south, east,
+    // north, west), but with the walk rule of 3b and without a window: the reference for "equal paths stay the same".
+    private List<Vector2Int> Ks3OldAStar(Vector2Int start, Vector2Int target) {
+        if (!ValidAt(target) || TileAt(target) == TileValue.Obstacle) return null;
+        var dirs = new[] { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(-1, 0) };
+        int H(Vector2Int t) { return Mathf.Abs(t.x - target.x) + Mathf.Abs(t.y - target.y); }
+        var open = new List<Vector2Int> { start };
+        var closed = new HashSet<Vector2Int>();
+        var g = new Dictionary<Vector2Int, int> { [start] = 0 };
+        var parent = new Dictionary<Vector2Int, Vector2Int>();
+        while (open.Count > 0) {
+            var cur = open[0];
+            for (int i = 1; i < open.Count; i++) {
+                var o = open[i];
+                int fo = g[o] + H(o), fc = g[cur] + H(cur);
+                if (fo < fc || (fo == fc && H(o) < H(cur))) cur = o;
+            }
+            if (cur == target) {
+                var path = new List<Vector2Int>();
+                for (var c = target; c != start; c = parent[c]) path.Add(c);
+                path.Reverse();
+                return path;
+            }
+            open.Remove(cur);
+            closed.Add(cur);
+            foreach (var d in dirs) {
+                var n = cur + d;
+                if (!ValidAt(n) || closed.Contains(n)) continue;
+                if (n != target && TileAt(n) != TileValue.Empty) continue;
+                int cost = g[cur] + 1;
+                bool inOpen = open.Contains(n);
+                if (!inOpen || cost < g[n]) {
+                    g[n] = cost;
+                    parent[n] = cur;
+                    if (!inOpen) open.Add(n);
+                }
+            }
+        }
+        return null;
+    }
+
+    // Heap and window must not change which of several shortest paths comes out: 300 fixed pseudo-random pairs.
+    private IEnumerator KS3SameAsOld() {
+        yield return Frames(2);
+        var pf = FindAnyObjectByType<PathfindingScript>();
+        var b = GC.GetMapBounds();
+        var rnd = new System.Random(3);
+        int pairs = 0, found = 0, differ = 0, longer = 0, cut = 0, badCut = 0;
+        string firstDiff = "", firstLonger = "", firstCut = "", firstBadCut = "";
+        double newMs = 0, oldMs = 0;
+        while (pairs < 300) {
+            var a = new Vector2Int(rnd.Next(b.xMin, b.xMax), rnd.Next(b.yMin, b.yMax));
+            var t = a + new Vector2Int(rnd.Next(-12, 13), rnd.Next(-12, 13));
+            if (a == t || !ValidAt(a) || !ValidAt(t) || TileAt(a) != TileValue.Empty || TileAt(t) == TileValue.Obstacle) continue;
+            pairs++;
+            var sw = Stopwatch.StartNew();
+            var now = pf.FindPath(a, t);
+            newMs += sw.Elapsed.TotalMilliseconds;
+            sw.Restart();
+            var old = Ks3OldAStar(a, t);
+            oldMs += sw.Elapsed.TotalMilliseconds;
+            var bfs = Ks3Bfs(a, t);
+            var window = pf.LastWindow;
+            // Inside the window the old path is a candidate for the new search too, so both must pick the same one.
+            // A path that leaves the window (detour around the lake) is not searched any more: no path or a longer one, by design.
+            if (old != null && !old.All(p => window.Contains(p))) {
+                cut++;
+                string fault = now == null ? "" : Ks3PathFault(a, t, now);
+                if (now != null && (fault != "" || now.Count < old.Count) && badCut++ == 0) firstBadCut = ToOld(a) + " -> " + ToOld(t) + ": " + fault + " " + Ks3Len(now) + "/" + old.Count;
+                if (cut == 1) firstCut = ToOld(a) + " -> " + ToOld(t) + ": alt " + old.Count + " Felder, neu " + Ks3Len(now);
+                continue;
+            }
+            if (now != null) found++;
+            bool same = (now == null && old == null) || (now != null && old != null && now.SequenceEqual(old));
+            if (!same && differ++ == 0) firstDiff = ToOld(a) + " -> " + ToOld(t) + ": neu " + Ks3Old(now) + " | alt " + Ks3Old(old);
+            if (Ks3Len(now) != Ks3Len(bfs) && longer++ == 0) firstLonger = ToOld(a) + " -> " + ToOld(t) + ": astar=" + Ks3Len(now) + " bfs=" + Ks3Len(bfs);
+        }
+        string inv(double v) { return v.ToString("F3", CultureInfo.InvariantCulture); }
+        Debug.Log("[PLAYTEST] KS3 A* wie der alte: " + pairs + " Paare, " + found + " mit Weg im Fenster, " + cut + " mit altem Weg aus dem Fenster heraus (" + firstCut + "), Zeit neu "
+            + inv(newMs) + " ms, alt (Liste, ohne Fenster) " + inv(oldMs) + " ms");
+        Check("KS3 A* wie der alte A*: gleicher Weg bei allen Paaren, deren alter Weg im Fenster liegt (Tie-Break f, h, Reihenfolge)", differ == 0 && found > 150,
+            differ + " verschieden, " + found + " mit Weg " + firstDiff);
+        Check("KS3 A* wie der alte A*: jede Länge im Fenster wie die Breitensuche", longer == 0, longer + " abweichend " + firstLonger);
+        Check("KS3 A* wie der alte A*: alter Weg aus dem Fenster heraus -> neu kein Weg oder ein gültiger, nicht kürzerer (" + cut + " Paare)", badCut == 0, firstBadCut);
+    }
+
+    // ---- 3b: enemy registers per chunk ----
+
+    // "" if every living enemy stands in exactly one register, the one of its tile's chunk, and the registers hold nothing else.
+    private string Ks3RegisterFault(out int living, out int registered) {
+        var alive = FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Where(e => e.GetIsAlive()).ToList();
+        living = alive.Count;
+        registered = GC.World.Chunks.Sum(c => c.Enemies.Count);
+        foreach (var e in alive) {
+            int inRegisters = GC.World.Chunks.Count(c => c.Enemies.Contains(e));
+            var chunk = GC.World.ChunkOfEnemy(e);
+            var own = new WorldPos(e.GetXY().x, e.GetXY().y).Chunk;
+            if (inRegisters != 1 || chunk == null || chunk.Coord != own) return e.name + " in " + inRegisters + " Registern, Register " + (chunk == null ? "null" : chunk.Coord.ToString()) + ", Feld in " + own;
+        }
+        if (registered != living) return "Register " + registered + " != lebende " + living;
+        if (GC.Enemies.Count() != living) return "GC.Enemies " + GC.Enemies.Count() + " != lebende " + living;
+        return "";
+    }
+
+    private IEnumerator KS3Registers() {
+        yield return Frames(2);
+        int living, registered;
+        string fault = Ks3RegisterFault(out living, out registered);
+        string spread = string.Join(" ", GC.World.Chunks.Where(c => c.Enemies.Count > 0).Select(c => c.Coord + ":" + c.Enemies.Count));
+        Debug.Log("[PLAYTEST] KS3 Register am Start: " + registered + " Gegner in " + GC.World.Chunks.Count(c => c.Enemies.Count > 0) + " Chunks (" + spread + ")");
+        Check("KS3 Register am Start: jeder lebende Gegner in genau einem Register (dem seines Chunks), Summe = lebende", fault == "" && living > 0, fault + " lebende=" + living);
+        // Turn order = the order the GameController found the enemies in (as enemyList before 3b).
+        var sceneOrder = GameObject.FindGameObjectsWithTag("Enemy").Select(g => g.GetComponent<EnemyController>()).Where(e => e != null).ToList();
+        Check("KS3 Register: Zugreihenfolge = Reihenfolge der Szene (wie enemyList)", GC.Enemies.SequenceEqual(sceneOrder),
+            string.Join(",", GC.Enemies.Select(e => e.name)) + " | " + string.Join(",", sceneOrder.Select(e => e.name)));
+
+        // A bat walks over the chunk border x 31/32 by itself (real enemy turns), towards the player on the road.
+        const string name = "Bat (36,20)";
+        var bat = Enemy(name);
+        SetF(P, "maxHealth", 100000);
+        SetF(P, "health", 100000);
+        TeleportEnemy(name, Old(29, 25));
+        TeleportPlayerWithCamera(Old(35, 25));
+        var before = GC.World.ChunkOfEnemy(bat);
+        var westChunk = new WorldPos(Old(31, 25).x, Old(31, 25).y).Chunk;
+        var eastChunk = new WorldPos(Old(32, 25).x, Old(32, 25).y).Chunk;
+        Check("KS3 Register: Fledermaus vor der Grenze im Register von " + westChunk, before != null && before.Coord == westChunk && GC.EnemyAt(bat.GetXY()) == bat,
+            before == null ? "null" : before.Coord.ToString());
+        for (int i = 0; i < 6 && bat.GetXY().x < Old(32, 25).x; i++) {
+            GC.EndPlayerTurn();
+            yield return null;
+        }
+        var after = GC.World.ChunkOfEnemy(bat);
+        bool inOld = before != null && before.Enemies.Contains(bat);
+        int inRegisters = GC.World.Chunks.Count(c => c.Enemies.Contains(bat));
+        Check("KS3 Register: nach dem eigenen Schritt über x 31/32 im Register von " + eastChunk + " und in keinem anderen",
+            ToOld(bat.GetXY()) == new Vector2Int(32, 25) && after != null && after.Coord == eastChunk && !inOld && inRegisters == 1 && GC.EnemyAt(bat.GetXY()) == bat,
+            "Feld " + ToOld(bat.GetXY()) + " Register " + (after == null ? "null" : after.Coord.ToString()) + " im alten=" + inOld + " Register gesamt=" + inRegisters);
+
+        // Death: out of every register; the sum follows the living.
+        bat.AdjustHealth(-100000);
+        yield return Frames(2);
+        Check("KS3 Register: tote Fledermaus in keinem Register", !bat.GetIsAlive() && GC.World.ChunkOfEnemy(bat) == null && !GC.World.Chunks.Any(c => c.Enemies.Contains(bat)) && !GC.Enemies.Contains(bat));
+        int livingAfter, registeredAfter;
+        fault = Ks3RegisterFault(out livingAfter, out registeredAfter);
+        Check("KS3 Register nach dem Tod: Summe aller Register = lebende Gegner (" + livingAfter + ")", fault == "" && livingAfter == living - 1 && registeredAfter == livingAfter, fault + " vorher=" + living);
     }
 }
 #endif

@@ -138,6 +138,7 @@ public partial class AgentPlaytest {
                 SetF(enemy, "y", t.y);
                 GC.SetTile(t.x, t.y, TileValue.Enemy);
                 enemy.transform.position = GC.TileToWorldCoordinate(t.x, t.y);
+                GC.UpdateEnemyRegister(enemy); // a teleport bypasses Move: keep the register of the chunk right
                 SetF(enemy, "attackDamage", 1);
                 SetF(enemy, "maxHealth", 500);
                 SetF(enemy, "health", 500);

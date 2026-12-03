@@ -93,6 +93,7 @@ public partial class AgentPlaytest : MonoBehaviour {
         SetF(e, "y", to.y);
         GC.SetTile(to.x, to.y, TileValue.Enemy);
         e.transform.position = GC.TileToWorldCoordinate(to.x, to.y);
+        GC.UpdateEnemyRegister(e); // a teleport bypasses Move: keep the register of the chunk right
     }
 
     // Plan "TombTrail Kartensystem", step 2: every tile is a world tile now (WorldPos: x east, y south, Unity position
