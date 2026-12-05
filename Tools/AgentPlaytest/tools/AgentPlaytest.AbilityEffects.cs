@@ -114,6 +114,7 @@ public partial class AgentPlaytest {
         SetF(e, "y", to.y);
         GC.SetTile(to.x, to.y, TileValue.Enemy);
         e.transform.position = GC.TileToWorldCoordinate(to.x, to.y);
+        GC.UpdateEnemyRegister(e); // a teleport bypasses Move: keep the register of the chunk right
     }
 
     private void SkeletonAway() { MoveEnemy(a2.skel, DgSkeleton); }

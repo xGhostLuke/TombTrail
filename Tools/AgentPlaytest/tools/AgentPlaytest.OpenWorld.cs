@@ -18,13 +18,13 @@ using UnityEngine.Tilemaps;
 // Plan step 6: scenarios on the scene OpenWorld (prefix OW), selected by RunOpenWorld. Tile indices: column + 1, row.
 public partial class AgentPlaytest {
     private const string OpenWorldScene = "Assets/Scenes/OpenWorld.unity";
-    private static readonly Vector2Int OwStart = new Vector2Int(18, 25);
-    private static readonly Vector2Int OwVillager = new Vector2Int(16, 22);
-    private static readonly Vector2Int OwTraveler = new Vector2Int(43, 24);
-    private static readonly Vector2Int OwRingBat = new Vector2Int(26, 42);
-    private static readonly Vector2Int OwNextToVillager = new Vector2Int(16, 23);
-    private static readonly Vector2Int OwNextToTraveler = new Vector2Int(43, 25);
-    private static readonly Vector2Int OwNextToRingBat = new Vector2Int(26, 43);
+    private Vector2Int OwStart { get { return Old(18, 25); } }
+    private Vector2Int OwVillager { get { return Old(16, 22); } }
+    private Vector2Int OwTraveler { get { return Old(43, 24); } }
+    private Vector2Int OwRingBat { get { return Old(26, 42); } }
+    private Vector2Int OwNextToVillager { get { return Old(16, 23); } }
+    private Vector2Int OwNextToTraveler { get { return Old(43, 25); } }
+    private Vector2Int OwNextToRingBat { get { return Old(26, 43); } }
 
     public static void RunOpenWorld() {
         Environment.SetEnvironmentVariable("AGENT_SCENE", OpenWorldScene);
@@ -93,7 +93,7 @@ public partial class AgentPlaytest {
     private Vector2Int? FreeNeighbour(Vector2Int tile) {
         foreach (var d in new[] { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right }) {
             var n = tile + d;
-            if (GC.IsValidTile(n.x, n.y) && n.x < GC.getMapSize().x && GC.GetTileValue(n.x, n.y) == TileValue.Empty) return n;
+            if (GC.IsValidTile(n.x, n.y) && n.x < GC.GetMapBounds().xMax - 1 && GC.GetTileValue(n.x, n.y) == TileValue.Empty) return n;
         }
         return null;
     }
@@ -120,8 +120,8 @@ public partial class AgentPlaytest {
         foreach (var villager in new[] { ("Wenna", OwWenna, 'W', "Wenna Rook"), ("Bram", OwBram, 'M', "Bram Coldwell"), ("Tamsin", OwTamsin, 'K', "Tamsin Hale") }) {
             var npc = Npc(villager.Item1);
             Check(villager.Item4 + " auf " + Coord(villager.Item2) + " (Notiz " + villager.Item3 + "), Feld belegt", NpcXY(villager.Item1) == villager.Item2 && GC.GetTileValue(villager.Item2.x, villager.Item2.y) == TileValue.Npc
-                && rowsText[villager.Item2.y][villager.Item2.x - 1] == villager.Item3 && (string)F(npc, "npcName") == villager.Item4, NpcXY(villager.Item1).ToString());
-            Check(villager.Item4 + " steht in der Welt auf (" + villager.Item2.x + "," + (49 - villager.Item2.y) + ")", npc.transform.position.x == villager.Item2.x && npc.transform.position.y == 49 - villager.Item2.y, npc.transform.position.ToString());
+                && TextAt(rowsText, villager.Item2) == villager.Item3 && (string)F(npc, "npcName") == villager.Item4, NpcXY(villager.Item1).ToString());
+            Check(villager.Item4 + " steht in der Welt auf (" + villager.Item2.x + "," + (-villager.Item2.y) + ")", npc.transform.position.x == villager.Item2.x && npc.transform.position.y == -villager.Item2.y, npc.transform.position.ToString());
             Check(villager.Item4 + ": Gesprächsdialog mit Knoten talk, kein Auftrag", F(npc, "talkDialogue") is DialogueObject dlg && dlg.FindNode("talk") != null && ((Quest)F(npc, "quest")).dialogue == null && ((List<Quest>)F(npc, "moreQuests")).Count == 0);
         }
         var wenna = Npc("Wenna");
@@ -151,11 +151,12 @@ public partial class AgentPlaytest {
         var rows = OwRows();
         var skeletons = enemies.Where(e => e.GetEntityName() == "Skeleton").ToArray();
         Check("4 Skelette in der Höhle", skeletons.Length == 4, string.Join(", ", skeletons.Select(e => e.GetXY().ToString())));
-        Check("Skelette stehen auf ihren Kartenfeldern (s)", skeletons.All(e => rows[e.GetXY().y][e.GetXY().x - 1] == 's'));
+        Check("Skelette stehen auf ihren Kartenfeldern (s)", skeletons.All(e => TextAt(rows, e.GetXY()) == 's'));
         Check("7 Fledermäuse in Wald und Wiese", enemies.Count(e => e.GetEntityName() == "Bat") == 7);
-        Check("Übungspuppe auf (20,25)", enemies.Any(e => e.GetEntityName() == "Dummie" && e.GetXY() == new Vector2Int(20, 25)));
-        var ringBat = GameObject.Find("RingBat " + Coord(OwRingBat));
-        Check("Ring-Bat auf " + Coord(OwRingBat) + " südlich des Dorfs", ringBat != null && GC.GetTileValue(OwRingBat.x, OwRingBat.y) == TileValue.Enemy && rows[OwRingBat.y][OwRingBat.x - 1] == 'B');
+        Check("Übungspuppe auf (20,25)", enemies.Any(e => e.GetEntityName() == "Dummie" && e.GetXY() == Old(20, 25)));
+        // The MapBuilder names spawns after the old tile index.
+        var ringBat = GameObject.Find("RingBat " + Coord(ToOld(OwRingBat)));
+        Check("Ring-Bat auf " + Coord(OwRingBat) + " südlich des Dorfs", ringBat != null && GC.GetTileValue(OwRingBat.x, OwRingBat.y) == TileValue.Enemy && TextAt(rows, OwRingBat) == 'B');
         if (ringBat != null) {
             var drops = (List<ItemObject>)F(ringBat.GetComponent<EnemyController>(), "itemDrops");
             Check("Ring-Bat trägt den Ring", drops.Count == 1 && drops[0] == Ring, string.Join(", ", drops.Select(i => i.name)));
@@ -168,7 +169,7 @@ public partial class AgentPlaytest {
         for (int r = 0; r < rows.Length; r++) {
             for (int c = 0; c < rows[r].Length; c++) {
                 bool wall = "#T~=".IndexOf(rows[r][c]) >= 0;
-                bool obstacle = GC.GetTileValue(c + 1, r) == TileValue.Obstacle;
+                bool obstacle = TileAt(Old(c + 1, r)) == TileValue.Obstacle;
                 if (wall != obstacle) {
                     mismatches++;
                     if (first == "") first = "(" + (c + 1) + "," + r + ") '" + rows[r][c] + "'";
@@ -176,8 +177,8 @@ public partial class AgentPlaytest {
             }
         }
         Check("Text und Raster stimmen überein (4000 Zellen)", mismatches == 0, "mismatches=" + mismatches + " " + first);
-        Check("Ostrand (80,25) Hindernis", GC.IsValidTile(80, 25) && GC.GetTileValue(80, 25) == TileValue.Obstacle);
-        Check("Höhleneingang (61,25) frei", GC.GetTileValue(61, 25) == TileValue.Empty);
+        Check("Ostrand (80,25) Hindernis", ValidAt(Old(80, 25)) && TileAt(Old(80, 25)) == TileValue.Obstacle);
+        Check("Höhleneingang (61,25) frei", TileAt(Old(61, 25)) == TileValue.Empty);
     }
 
     private IEnumerator OW1Fog() {
@@ -196,9 +197,9 @@ public partial class AgentPlaytest {
         Check("Spielerzelle sichtbar", FogAt(fog, P.GetXY()) == tiles[2], FogName(FogAt(fog, P.GetXY()), tiles));
         Check("Bewohner im Sichtkreis (Abstand² 13)", FogAt(fog, OwVillager) == tiles[2], FogName(FogAt(fog, OwVillager), tiles));
         Check("Reisender dunkel (25 Felder weit)", FogAt(fog, OwTraveler) == tiles[0], FogName(FogAt(fog, OwTraveler), tiles));
-        Check("Höhle dunkel", FogAt(fog, new Vector2Int(65, 25)) == tiles[0], FogName(FogAt(fog, new Vector2Int(65, 25)), tiles));
+        Check("Höhle dunkel", FogAt(fog, Old(65, 25)) == tiles[0], FogName(FogAt(fog, Old(65, 25)), tiles));
         int lit = 0;
-        for (int x = 1; x <= 80; x++) for (int y = 0; y < 50; y++) if (FogAt(fog, new Vector2Int(x, y)) == tiles[2]) lit++;
+        for (int x = 1; x <= 80; x++) for (int y = 0; y < 50; y++) if (FogAt(fog, Old(x, y)) == tiles[2]) lit++;
         Check("Sichtkreis höchstens 81 Felder (Radius 5), mindestens 40", lit > 40 && lit <= 81, "sichtbar=" + lit);
 
         yield return Press(Key.D);
@@ -207,7 +208,7 @@ public partial class AgentPlaytest {
         yield return Press(Key.A);
         // 13 steps south along the road (column 18, rows 26 to 38): the fog follows, the start fades to grey.
         yield return Walk("SSSSSSSSSSSSS");
-        Check("13 Schritte nach Süden: Spieler auf (18,38)", P.GetXY() == new Vector2Int(18, 38), P.GetXY().ToString());
+        Check("13 Schritte nach Süden: Spieler auf (18,38)", P.GetXY() == Old(18, 38), P.GetXY().ToString());
         Check("Dort sichtbar", FogAt(fog, P.GetXY()) == tiles[2], FogName(FogAt(fog, P.GetXY()), tiles));
         Check("Startfeld erinnert (grau)", FogAt(fog, OwStart) == tiles[1], FogName(FogAt(fog, OwStart), tiles));
         Check("Bewohner wieder grau", FogAt(fog, OwVillager) == tiles[1], FogName(FogAt(fog, OwVillager), tiles));
@@ -232,10 +233,10 @@ public partial class AgentPlaytest {
                 continue;
             }
             var bfs = PathTo(beside.Value); // the driver's breadth-first search on the live tile array
-            var astar = pf.FindPath(pf.nodes[start.x, start.y], pf.nodes[beside.Value.x, beside.Value.y]); // the game's A*
-            // A* builds its nodes once at start, before the entities register, so it walks through the training dummy on
-            // the road and is up to two tiles shorter eastwards (known, plan "Danach"). Longer than the BFS would be a bug.
-            bool ok = bfs != null && astar != null && astar.Count <= bfs.Count && bfs.Count - astar.Count <= 2;
+            var astar = pf.FindPath(start, beside.Value); // the game's A*
+            // Since step 3b A* searches the live WorldMap with the same rule as the BFS (figures block, the target does not),
+            // so it walks around the training dummy on the road too: both are shortest paths and exactly as long.
+            bool ok = bfs != null && astar != null && astar.Count == bfs.Count;
             Check("Weg zu " + t.Key, ok, "bfs=" + (bfs == null ? "null" : bfs.Count.ToString()) + " astar=" + (astar == null ? "null" : astar.Count.ToString()));
             if (astar != null && astar.Count > longest) {
                 longest = astar.Count;
@@ -254,7 +255,7 @@ public partial class AgentPlaytest {
         yield return AcceptRingOffer();
         Check("Ring-Auftrag angenommen", TheQuest.state == QuestState.Accepted && !DialogueOpen, TheQuest.state.ToString());
         TeleportPlayerWithCamera(OwNextToRingBat);
-        var bat = GameObject.Find("RingBat " + Coord(OwRingBat)).GetComponent<EnemyController>();
+        var bat = GameObject.Find("RingBat " + Coord(ToOld(OwRingBat))).GetComponent<EnemyController>();
         Check("Ring-Bat steht noch auf " + Coord(OwRingBat), bat.GetXY() == OwRingBat, bat.GetXY().ToString());
         int hp = P.GetHealth();
         yield return Click(OwRingBat);
@@ -304,12 +305,12 @@ public partial class AgentPlaytest {
         yield return MeasureTurns("OpenWorld");
         // A bat in view: every enemy turn runs the game's A* over the 80x50 node array until the bat arrives.
         // Distance 7, path 9 around the tree on (36,24): a bat only moves while its path is shorter than its view of 10.
-        TeleportPlayerWithCamera(new Vector2Int(36, 27));
+        TeleportPlayerWithCamera(Old(36, 27));
         SetF(P, "maxHealth", 1000);
         SetF(P, "health", 1000);
         var bat = GameObject.Find("Bat (36,20)").GetComponent<EnemyController>();
         yield return MeasureEnemyTurns("OpenWorld mit Bat in Sicht (Abstand 7)", 6);
-        Check("Bat ist näher gekommen", GC.GetDistanceToTile(36, 27, bat.GetXY().x, bat.GetXY().y) < 7, bat.GetXY().ToString());
+        Check("Bat ist näher gekommen", GC.GetDistanceToTile(Old(36, 27).x, Old(36, 27).y, bat.GetXY().x, bat.GetXY().y) < 7, bat.GetXY().ToString());
     }
 
     // Ten moves east and back by key: the full turn with fog update and enemy reactions, in frames of the batchmode.
@@ -358,7 +359,7 @@ public partial class AgentPlaytest {
         cam.transform.position = new Vector3(P.transform.position.x, P.transform.position.y, cam.transform.position.z);
         yield return Frames(2);
         SnapSized("openworld_road.png", 1920, 1080);
-        TeleportPlayerWithCamera(new Vector2Int(65, 25));
+        TeleportPlayerWithCamera(Old(65, 25));
         yield return Press(Key.Space);
         yield return Frames(2);
         SnapSized("openworld_cave.png", 1920, 1080);

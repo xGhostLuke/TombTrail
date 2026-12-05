@@ -41,31 +41,31 @@ public partial class AgentPlaytest {
         yield return Frames(2);
         var size = GC.getMapSize();
         Check("Kartengröße 14x9", size == new Vector2Int(14, 9), size.ToString());
-        Check("Spieler auf (6,3)", P.GetXY() == new Vector2Int(6, 3), P.GetXY().ToString());
-        Check("Spielerfeld im Raster", GC.GetTileValue(6, 3) == TileValue.Player, GC.GetTileValue(6, 3).ToString());
+        Check("Spieler auf (6,3)", P.GetXY() == Old(6, 3), P.GetXY().ToString());
+        Check("Spielerfeld im Raster", TileAt(Old(6, 3)) == TileValue.Player, TileAt(Old(6, 3)).ToString());
         var bat = GameObject.Find("Bat (8,5)");
         Check("Bat (8,5) gesetzt", bat != null);
         if (bat != null) {
             var xy = bat.GetComponent<EnemyController>().GetXY();
-            Check("Bat steht auf (8,5)", xy == new Vector2Int(8, 5), xy.ToString());
-            Check("Batfeld im Raster", GC.GetTileValue(8, 5) == TileValue.Enemy, GC.GetTileValue(8, 5).ToString());
+            Check("Bat steht auf (8,5)", xy == Old(8, 5), xy.ToString());
+            Check("Batfeld im Raster", TileAt(Old(8, 5)) == TileValue.Enemy, TileAt(Old(8, 5)).ToString());
         }
-        Check("Hindernis (4,2)", GC.GetTileValue(4, 2) == TileValue.Obstacle);
-        Check("Hindernis (5,2)", GC.GetTileValue(5, 2) == TileValue.Obstacle);
-        Check("Hindernis (4,3)", GC.GetTileValue(4, 3) == TileValue.Obstacle);
-        Check("Hindernis (7,6)", GC.GetTileValue(7, 6) == TileValue.Obstacle);
-        Check("Frei (6,2)", GC.GetTileValue(6, 2) == TileValue.Empty);
-        Check("Rand (1,0) Hindernis", GC.GetTileValue(1, 0) == TileValue.Obstacle);
+        Check("Hindernis (4,2)", TileAt(Old(4, 2)) == TileValue.Obstacle);
+        Check("Hindernis (5,2)", TileAt(Old(5, 2)) == TileValue.Obstacle);
+        Check("Hindernis (4,3)", TileAt(Old(4, 3)) == TileValue.Obstacle);
+        Check("Hindernis (7,6)", TileAt(Old(7, 6)) == TileValue.Obstacle);
+        Check("Frei (6,2)", TileAt(Old(6, 2)) == TileValue.Empty);
+        Check("Rand (1,0) Hindernis", TileAt(Old(1, 0)) == TileValue.Obstacle);
         // The east edge has index 14 = map width: the grid sits half a cell off, so indices run one ahead of the columns.
-        Check("Ostrand (14,8) Hindernis", GC.IsValidTile(14, 8) && GC.GetTileValue(14, 8) == TileValue.Obstacle);
-        Check("Westrand (1,4) gültig", GC.IsValidTile(1, 4));
+        Check("Ostrand (14,8) Hindernis", ValidAt(Old(14, 8)) && TileAt(Old(14, 8)) == TileValue.Obstacle);
+        Check("Westrand (1,4) gültig", ValidAt(Old(1, 4)));
 
         var rows = TestRows();
         int mismatches = 0;
         for (int r = 0; r < rows.Length; r++) {
             for (int c = 0; c < rows[r].Length; c++) {
                 bool wall = rows[r][c] == '#';
-                bool obstacle = GC.GetTileValue(c + 1, r) == TileValue.Obstacle;
+                bool obstacle = TileAt(Old(c + 1, r)) == TileValue.Obstacle;
                 if (wall != obstacle) mismatches++;
             }
         }
@@ -76,23 +76,23 @@ public partial class AgentPlaytest {
 
     private IEnumerator MB2Move() {
         yield return Press(Key.D);
-        Check("D: Spieler auf (7,3)", P.GetXY() == new Vector2Int(7, 3), P.GetXY().ToString());
+        Check("D: Spieler auf (7,3)", P.GetXY() == Old(7, 3), P.GetXY().ToString());
         yield return Press(Key.A);
         yield return Press(Key.A);
-        Check("A A: Spieler auf (5,3)", P.GetXY() == new Vector2Int(5, 3), P.GetXY().ToString());
+        Check("A A: Spieler auf (5,3)", P.GetXY() == Old(5, 3), P.GetXY().ToString());
         yield return Press(Key.A);
-        Check("A gegen Wand: bleibt auf (5,3)", P.GetXY() == new Vector2Int(5, 3), P.GetXY().ToString());
+        Check("A gegen Wand: bleibt auf (5,3)", P.GetXY() == Old(5, 3), P.GetXY().ToString());
         yield return Press(Key.W);
-        Check("W gegen Wand: bleibt auf (5,3)", P.GetXY() == new Vector2Int(5, 3), P.GetXY().ToString());
+        Check("W gegen Wand: bleibt auf (5,3)", P.GetXY() == Old(5, 3), P.GetXY().ToString());
         yield return Press(Key.S);
-        Check("S: Spieler auf (5,4)", P.GetXY() == new Vector2Int(5, 4), P.GetXY().ToString());
+        Check("S: Spieler auf (5,4)", P.GetXY() == Old(5, 4), P.GetXY().ToString());
         Check("Spieler steht in der Welt auf (5,4)", P.transform.position.x == 5f && P.transform.position.y == 4f, P.transform.position.ToString());
 
         var bat = GameObject.Find("Bat (8,5)").GetComponent<EnemyController>();
         var bp = bat.GetXY();
-        Check("Bat innerhalb der Karte", bp.x >= 1 && bp.x <= 14 && bp.y >= 0 && bp.y <= 8, bp.ToString());
-        Check("Bat auf freiem Feld im Text", TestRows()[bp.y][bp.x - 1] != '#', bp.ToString());
-        Check("Bat hat sich dem Spieler genähert", bp != new Vector2Int(8, 5), bp.ToString());
+        Check("Bat innerhalb der Karte", ToOld(bp).x >= 1 && ToOld(bp).x <= 14 && ToOld(bp).y >= 0 && ToOld(bp).y <= 8, bp.ToString());
+        Check("Bat auf freiem Feld im Text", TextAt(TestRows(), bp) != '#', bp.ToString());
+        Check("Bat hat sich dem Spieler genähert", bp != Old(8, 5), bp.ToString());
     }
 
     private IEnumerator MB3Fog() {

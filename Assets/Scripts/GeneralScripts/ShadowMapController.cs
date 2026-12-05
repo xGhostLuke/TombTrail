@@ -16,7 +16,7 @@ public class ShadowMapController : MonoBehaviour {
     private Vector2Int playerPos;
 
     [SerializeField] private int playerViewingDistance;
-    private Vector2Int size;
+    private RectInt map;
 
     void Awake() {
         gamecontroller = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
@@ -25,32 +25,75 @@ public class ShadowMapController : MonoBehaviour {
 
     private void Start() {
         playerPos = gamecontroller.LocatePlayer();
-        size = gamecontroller.getMapSize();
+        map = gamecontroller.GetMapBounds();
         GenerateShadowMap();
         // Has to stay behind GenerateShadowMap, which paints everything black. Update only reacts to position changes.
         UpdateShadowMap();
     }
 
     void Update() {
-        if (playerPos != gamecontroller.LocatePlayer()) {
-            playerPos = gamecontroller.LocatePlayer();
-            UpdateShadowMap();
+        Vector2Int now = gamecontroller.LocatePlayer();
+        if (playerPos != now) {
+            Vector2Int before = playerPos;
+            playerPos = now;
+            UpdateShadowMapAround(before);
         }
     }
 
-    // Tile indices run from 1 to size.x: index 0 lies west of the map (see GameController.GetObstaclesFromGrid).
+    // Every tile of the map, west to east, and in each column north to south (the order matters for walls that
+    // a line of sight marks as seen: they turn grey in the same pass only if their column comes later).
     private void GenerateShadowMap() {
-        for (int i = 1; i <= size.x; i++) {
-            for (int j = 0; j < size.y; j++) {
+        for (int i = map.xMin; i < map.xMax; i++) {
+            for (int j = map.yMin; j < map.yMax; j++) {
                 shadowMap.SetTile(CellOf(i, j), shadowMapTiles[0]);
             }
         }
     }
 
+    /// <summary>
+    /// A move only changes tiles within the viewing distance of the old position (they lose their "visible" state, and walls
+    /// marked in the last pass turn grey) and of the new one (they become visible). So only a window of viewing distance + 1 around
+    /// both is redrawn, not the whole map. Windows that touch are redrawn as one rectangle, in the same order as a full pass
+    /// (a wall marked seen by a line of sight turns grey in the same pass only if its column comes later). Windows that do not touch
+    /// cannot influence each other: the lines of sight of the new position stay inside the new window.
+    /// </summary>
+    private void UpdateShadowMapAround(Vector2Int before) {
+        int reach = playerViewingDistance + 1;
+        RectInt oldWindow = WindowAround(before, reach);
+        RectInt newWindow = WindowAround(playerPos, reach);
+        if (oldWindow.Overlaps(newWindow)) {
+            RectInt both = new RectInt();
+            both.SetMinMax(Vector2Int.Min(oldWindow.min, newWindow.min), Vector2Int.Max(oldWindow.max, newWindow.max));
+            UpdateShadowMap(both);
+        } else {
+            UpdateShadowMap(oldWindow);
+            UpdateShadowMap(newWindow);
+        }
+    }
+
+    /// <summary>
+    /// Square of the given reach around a tile, cut to the map. Empty if it lies outside.
+    /// </summary>
+    private RectInt WindowAround(Vector2Int center, int reach) {
+        int x0 = Mathf.Max(map.xMin, center.x - reach);
+        int y0 = Mathf.Max(map.yMin, center.y - reach);
+        int x1 = Mathf.Max(x0, Mathf.Min(map.xMax, center.x + reach + 1));
+        int y1 = Mathf.Max(y0, Mathf.Min(map.yMax, center.y + reach + 1));
+        RectInt window = new RectInt();
+        window.SetMinMax(new Vector2Int(x0, y0), new Vector2Int(x1, y1));
+        return window;
+    }
+
     private void UpdateShadowMap() {
-        for (int i = 1; i <= size.x; i++) {
-            for (int j = 0; j < size.y; j++) {
-                Tiles tile = gamecontroller.tilesArray[i, j];
+        UpdateShadowMap(map);
+    }
+
+    // Fog of the tiles inside the area, from the player position, in the order of a full pass over the map.
+    private void UpdateShadowMap(RectInt area) {
+        WorldMap world = gamecontroller.World;
+        for (int i = area.xMin; i < area.xMax; i++) {
+            for (int j = area.yMin; j < area.yMax; j++) {
+                Tiles tile = world.GetTile(new WorldPos(i, j));
                 if (tile.GetWasSeen()) {
                     shadowMap.SetTile(CellOf(i, j), shadowMapTiles[1]);
                 }
@@ -65,7 +108,7 @@ public class ShadowMapController : MonoBehaviour {
     }
 
     /// <summary>
-    /// Fog cell under tile index (x, y). Goes through world space, so it holds for every map position and size.
+    /// Fog cell under tile (x, y). Goes through world space, so it holds for every map position and size.
     /// </summary>
     private Vector3Int CellOf(int x, int y) {
         return shadowMap.WorldToCell(gamecontroller.TileToWorldCoordinate(x, y));
@@ -73,10 +116,13 @@ public class ShadowMapController : MonoBehaviour {
 
     private bool HasLineOfSight(Vector2Int start, Vector2Int end) {
         List<Vector2Int> line = GetLine(start, end);
+        WorldMap world = gamecontroller.World;
         foreach (var tile in line) {
-            if (gamecontroller.tilesArray[tile.x, tile.y].GetTileValue() == TileValue.Obstacle) {
+            Tiles seen = world.GetTile(tile);
+            // No tile (outside the map) blocks the view like a wall.
+            if (seen == null || seen.GetTileValue() == TileValue.Obstacle) {
                 // The wall itself counts as seen, everything behind it stays hidden.
-                gamecontroller.tilesArray[tile.x, tile.y].SetWasSeen(true);
+                seen?.SetWasSeen(true);
                 return tile == end;
             }
         }

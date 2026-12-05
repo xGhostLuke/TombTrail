@@ -206,7 +206,7 @@ public partial class AgentPlaytest {
         Vector2Int? spot = null;
         foreach (var dir in new[] { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right }) {
             var n = from + dir;
-            if (GC.IsValidTile(n.x, n.y) && n.x < GC.getMapSize().x && GC.GetTileValue(n.x, n.y) == TileValue.Empty) { spot = n; break; }
+            if (GC.IsValidTile(n.x, n.y) && n.x < GC.GetMapBounds().xMax - 1 && GC.GetTileValue(n.x, n.y) == TileValue.Empty) { spot = n; break; }
         }
         Check("QS: freies Feld neben dem Spieler fuer " + npcName, spot.HasValue, from.ToString());
         var go = new GameObject("QS_" + npcName);
