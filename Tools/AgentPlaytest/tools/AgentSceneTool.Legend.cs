@@ -210,6 +210,9 @@ public static partial class AgentSceneTool {
     // (10 damage) each takes two blows. A variant override, so the crypt guardian (its own 40) stays as it is.
     // Runs on every build and also alone as AgentSceneTool.TuneSkeleton: an existing prefab is brought to the value, too.
     private const int SkeletonMaxHealth = 20;
+    // Step 4b (2026-12-06): since A* sees the figures both skeletons of the cave strike together; at 10 damage the straight walk
+    // with the Broken Sword was fatal, at 7 it ends with 8 of 60 health. The bat keeps its 10.
+    private const int SkeletonAttackDamage = 7;
 
     public static void TuneSkeleton() {
         TuneSkeleton(AssetDatabase.LoadAssetAtPath<GameObject>(SkeletonPrefabPath));
@@ -222,16 +225,18 @@ public static partial class AgentSceneTool {
         try {
             var so = new SerializedObject(root.GetComponent<EnemyController>());
             var health = so.FindProperty("maxHealth");
+            var damage = so.FindProperty("attackDamage");
             // Story step 5 (track L): a skeleton gives 1 to 3 marks on its death (EnemyController marksMin/marksMax).
             var marksMin = so.FindProperty("marksMin");
             var marksMax = so.FindProperty("marksMax");
-            if (health.intValue != SkeletonMaxHealth || marksMin.intValue != 1 || marksMax.intValue != 3) {
+            if (health.intValue != SkeletonMaxHealth || damage.intValue != SkeletonAttackDamage || marksMin.intValue != 1 || marksMax.intValue != 3) {
                 health.intValue = SkeletonMaxHealth;
+                damage.intValue = SkeletonAttackDamage;
                 marksMin.intValue = 1;
                 marksMax.intValue = 3;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, path);
-                Debug.Log("[TOOL] Skeleton maxHealth " + SkeletonMaxHealth + ", marks 1-3");
+                Debug.Log("[TOOL] Skeleton maxHealth " + SkeletonMaxHealth + ", attackDamage " + SkeletonAttackDamage + ", marks 1-3");
             }
         } finally {
             PrefabUtility.UnloadPrefabContents(root);

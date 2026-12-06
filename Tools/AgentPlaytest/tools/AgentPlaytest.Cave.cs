@@ -35,8 +35,11 @@ public partial class AgentPlaytest {
         var sword = (WeoponObeject)Sword;
         Check(v + "frischer Lauf im Dorf, ohne Waffe, Schaden 5", P.GetXY() == OwStart && P.getEntityWeopon() == null && P.GetAttackDamage() == 5 && !Has(sword) && P.GetHealth() == 50,
             P.GetXY() + " " + PlayerValues());
-        Check(v + "Skelette halten 20 Leben, Gruftwächter 40 (Prefabs)", Asset<GameObject>("Assets/Prefabs/Skeleton.prefab").GetComponent<EnemyController>().GetMaxHealth() == 20
-            && Asset<GameObject>("Assets/Prefabs/CryptGuardian.prefab").GetComponent<EnemyController>().GetMaxHealth() == 40);
+        Check(v + "Skelette halten 20 Leben und schlagen mit 7, Gruftwächter 40 Leben, Fledermaus 10/10 (Prefabs)", Asset<GameObject>("Assets/Prefabs/Skeleton.prefab").GetComponent<EnemyController>().GetMaxHealth() == 20
+            && Asset<GameObject>("Assets/Prefabs/Skeleton.prefab").GetComponent<EnemyController>().GetAttackDamage() == 7
+            && Asset<GameObject>("Assets/Prefabs/CryptGuardian.prefab").GetComponent<EnemyController>().GetMaxHealth() == 40
+            && Asset<GameObject>("Assets/Prefabs/Bat.prefab").GetComponent<EnemyController>().GetMaxHealth() == 10
+            && Asset<GameObject>("Assets/Prefabs/Bat.prefab").GetComponent<EnemyController>().GetAttackDamage() == 10);
 
         // Ring quest as a player does it (OW3).
         TeleportPlayerWithCamera(OwNextToVillager);
@@ -122,15 +125,14 @@ public partial class AgentPlaytest {
         if (arrived) yield return WaitForScene("Dungeon1");
         Debug.Log("[PLAYTEST] KAMPF Höhle " + variant + ": Leben am Höhleneingang " + entranceHp + "/" + maxHp + ", an der Treppe " + stairsHp + "/" + maxHp + ", " + turns + " Züge (" + steps + " Schritte, " + hits + " Schläge, " + waits + " Wartezüge), höchstens "
             + maxAdjacent + " Gegner gleichzeitig angrenzend" + (P.GetIsAlive() ? "" : ", tot auf " + ToOld(P.GetXY())));
-        if (careful) {
-            Check(v + "Höhleneingang und Treppe erreicht", entranceHp > 0 && arrived, "Eingang " + entranceHp + " Treppe " + stairsHp);
-            Check(v + "Dungeon1 geladen, Spieler lebt", SceneName == "Dungeon1" && P.GetHealth() > 0 && P.GetIsAlive(), SceneName + " hp " + P.GetHealth());
-        } else {
+        Check(v + "Höhleneingang und Treppe erreicht", entranceHp > 0 && arrived, "Eingang " + entranceHp + " Treppe " + stairsHp);
+        Check(v + "Dungeon1 geladen, Spieler lebt", SceneName == "Dungeon1" && P.GetHealth() > 0 && P.GetIsAlive(), SceneName + " hp " + P.GetHealth());
+        if (!careful) {
             // Since step 3b (A* sees the figures) the second skeleton of the east room walks around the first instead of
-            // queueing behind it, so both strike together; walking straight in no longer survives with the Broken Sword
-            // (before 3b: 20/60 at the stairs; now dead on (74,25)). Balancing is Luke's call; this checks the new rule.
-            Check(v + "Höhleneingang erreicht", entranceHp > 0, "Eingang " + entranceHp + " Treppe " + stairsHp);
-            Check(v + "Skelette gehen umeinander herum und greifen zu zweit an", maxAdjacent >= 2, "höchstens " + maxAdjacent + " angrenzend, " + SceneName + " hp " + P.GetHealth());
+            // queueing behind it, so both strike together. With 10 damage each the straight walk was fatal (dead on (74,25));
+            // step 4b (2026-12-06) set the skeleton to 7 damage: the walk survives, but only just (8/60 at the stairs).
+            Check(v + "Skelette gehen umeinander herum und greifen zu zweit an", maxAdjacent >= 2, "höchstens " + maxAdjacent + " angrenzend");
+            Check(v + "direkter Lauf knapp: an der Treppe höchstens ein Drittel Leben", arrived && stairsHp * 3 <= maxHp, "Treppe " + stairsHp + "/" + maxHp);
         }
     }
 }
