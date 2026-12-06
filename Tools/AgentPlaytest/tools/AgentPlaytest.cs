@@ -99,12 +99,23 @@ public partial class AgentPlaytest : MonoBehaviour {
     // Plan "TombTrail Kartensystem", step 2: every tile is a world tile now (WorldPos: x east, y south, Unity position
     // (x, -y)). The checks were written with the old tile index of a scene; Old(x, y) turns one into the world tile of
     // the active scene, ToOld goes back. Text maps are indexed with the old one: row = old y, column = old x - 1.
+    // Step 4: a scene built at runtime (OpenWorld) has no old index any more; the old index (x, y) was text tile
+    // (x - 1, y) of its map, which the first region of the level places in the world.
     private Vector2Int Old(int x, int y) {
+        var builder = WorldBuilder.Current;
+        if (WorldBuilder.BuildsSceneOf(GC.gameObject)) return builder.definition.FindLevel(builder.level).regions[0].TextToWorld(x - 1, y);
         return GC.SceneIndexToWorld(x, y);
     }
 
     private Vector2Int ToOld(Vector2Int tile) {
         return tile - Old(0, 0);
+    }
+
+    // A spawn of the map by prefab name and world tile. The runtime build names spawns after their world tile
+    // (WorldBuilder.SpawnName, "RingBat (25,42)"), the MapBuilder of baked scenes after the old index ("RingBat (26,42)").
+    private GameObject FindSpawn(string prefab, Vector2Int tile) {
+        var named = WorldBuilder.BuildsSceneOf(GC.gameObject) ? tile : ToOld(tile);
+        return GameObject.Find(prefab + " (" + named.x + "," + named.y + ")");
     }
 
     private TileValue TileAt(Vector2Int tile) {

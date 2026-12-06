@@ -1,0 +1,8 @@
+// KS4 reference (plan Kartensystem step 4): the old editor map, Assets/__AgentTemp/KS4_head.unity = OpenWorld.unity of commit 9317a37, 80x50
+// layer|lines|SHA-256 of the sorted lines "<layer>|<col>,<row>|<what>" joined by \n (AgentPlaytest.RuntimeBuild.cs, Ks4Record)
+Floor|3073|0a85b3be40a49aef949463517c5184f64d673bea6d3c596049a673f156c8ab1e
+Obstacles|1335|c8fee902f9c5dbd8a495d6cd1711d991c7ef46248669bf64e2a84d7318aafe91
+TerrainView|3841|d292dfc415ac68af6ea46b778d9aad89b87229a0c5796868abb67823b347161b
+ObstacleView|456|0f8bc921ab922c1ff6c86accdf0288fac7a75bd67ebd211d683bf2ac5a0cc96d
+Spawn|13|ebf1131228b670373c5026423f77146e1d5465ed8b67455995d335ae1f219e1f
+Figure|6|dff6015125e72ba69feb312d0554aa1f53b986dff15fcc009c21af50fee1bf11

@@ -43,7 +43,7 @@ public partial class AgentPlaytest {
         yield return AcceptRingOffer();
         Check(v + "Ring-Auftrag angenommen", TheQuest.state == QuestState.Accepted, TheQuest.state.ToString());
         TeleportPlayerWithCamera(OwNextToRingBat);
-        var bat = GameObject.Find("RingBat " + Coord(ToOld(OwRingBat))).GetComponent<EnemyController>();
+        var bat = FindSpawn("RingBat", OwRingBat).GetComponent<EnemyController>();
         yield return Click(OwRingBat);
         yield return Click(OwRingBat);
         Check(v + "Ring-Bat tot", !bat.GetIsAlive() && P.GetIsAlive(), "hp " + P.GetHealth());

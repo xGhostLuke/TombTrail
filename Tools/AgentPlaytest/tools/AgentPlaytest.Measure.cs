@@ -54,8 +54,7 @@ public partial class AgentPlaytest {
         if (map == null) throw new Exception("KS1: map text asset not found");
         if (!AssetDatabase.CopyAsset("Assets/Scenes/OpenWorld.unity", scenePath)) throw new Exception("KS1: scene copy failed");
         var scene = EditorSceneManager.OpenScene(scenePath);
-        var source = UnityEngine.Object.FindAnyObjectByType<MapSource>();
-        if (source == null) throw new Exception("KS1: OpenWorld has no MapSource");
+        var source = AgentSceneTool.LegacyMapSource(); // since step 4 OpenWorld builds at runtime; the copy is baked as before
         source.map = map;
 
         // The build: the editor tool of the game (MapBuilder), cold, once. Memory = native plus managed, in the editor.

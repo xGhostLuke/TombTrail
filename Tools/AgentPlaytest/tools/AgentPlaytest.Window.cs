@@ -50,8 +50,7 @@ public partial class AgentPlaytest {
         if (map == null) throw new Exception("KS3: map text asset not found");
         if (!AssetDatabase.CopyAsset(OpenWorldScene, Ks3Scene320)) throw new Exception("KS3: scene copy failed");
         var scene = EditorSceneManager.OpenScene(Ks3Scene320);
-        var source = UnityEngine.Object.FindAnyObjectByType<MapSource>();
-        if (source == null) throw new Exception("KS3: OpenWorld has no MapSource");
+        var source = AgentSceneTool.LegacyMapSource(); // since step 4 OpenWorld builds at runtime; the copy is baked as before
         source.map = map;
         KsBuild(source);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("KS3: save failed");
@@ -325,8 +324,9 @@ public partial class AgentPlaytest {
     private IEnumerator KS3BorderPath() {
         yield return Frames(2);
         var pf = FindAnyObjectByType<PathfindingScript>();
-        // Road east over x 31/32 (chunk x 0 -> 1), path south over world y -33/-32 (chunk y -2 -> -1).
-        var legs = new[] { new { a = Old(28, 25), b = Old(36, 25), label = "x 31/32" }, new { a = Old(17, 14), b = Old(17, 19), label = "y -33/-32" } };
+        // Road east over x 31/32 (chunk x 0 -> 1), path south over world y 31/32 (chunk y 0 -> 1; the runtime build puts the region
+        // OpenWorld at chunk (0, 0), before step 4 the leg (17,14) -> (17,19) crossed world y -33/-32 of the baked scene).
+        var legs = new[] { new { a = Old(28, 25), b = Old(36, 25), label = "x 31/32" }, new { a = Old(17, 29), b = Old(17, 34), label = "y 31/32" } };
         foreach (var leg in legs) {
             var path = pf.FindPath(leg.a, leg.b);
             var bfs = Ks3Bfs(leg.a, leg.b);
@@ -502,18 +502,21 @@ public partial class AgentPlaytest {
             string.Join(",", GC.Enemies.Select(e => e.name)) + " | " + string.Join(",", sceneOrder.Select(e => e.name)));
 
         // A bat walks over the chunk border x 31/32 by itself (real enemy turns), towards the player on the road.
-        const string name = "Bat (36,20)";
+        string name = FindSpawn("Bat", Old(36, 20)).name; // runtime build: named after the world tile
         var bat = Enemy(name);
         SetF(P, "maxHealth", 100000);
         SetF(P, "health", 100000);
-        TeleportEnemy(name, Old(29, 25));
-        TeleportPlayerWithCamera(Old(35, 25));
+        TeleportEnemy(name, new Vector2Int(29, Old(0, 25).y));
+        TeleportPlayerWithCamera(new Vector2Int(35, Old(0, 25).y));
         var before = GC.World.ChunkOfEnemy(bat);
-        var westChunk = new WorldPos(Old(31, 25).x, Old(31, 25).y).Chunk;
-        var eastChunk = new WorldPos(Old(32, 25).x, Old(32, 25).y).Chunk;
+        // World x 31/32 is the chunk border (before step 4 the old index x was the world x in OpenWorld, now it is one more).
+        var westTile = new Vector2Int(31, Old(0, 25).y);
+        var eastTile = new Vector2Int(32, Old(0, 25).y);
+        var westChunk = new WorldPos(westTile.x, westTile.y).Chunk;
+        var eastChunk = new WorldPos(eastTile.x, eastTile.y).Chunk;
         Check("KS3 Register: Fledermaus vor der Grenze im Register von " + westChunk, before != null && before.Coord == westChunk && GC.EnemyAt(bat.GetXY()) == bat,
             before == null ? "null" : before.Coord.ToString());
-        for (int i = 0; i < 6 && bat.GetXY().x < Old(32, 25).x; i++) {
+        for (int i = 0; i < 6 && bat.GetXY().x < eastTile.x; i++) {
             GC.EndPlayerTurn();
             yield return null;
         }
@@ -521,7 +524,7 @@ public partial class AgentPlaytest {
         bool inOld = before != null && before.Enemies.Contains(bat);
         int inRegisters = GC.World.Chunks.Count(c => c.Enemies.Contains(bat));
         Check("KS3 Register: nach dem eigenen Schritt über x 31/32 im Register von " + eastChunk + " und in keinem anderen",
-            ToOld(bat.GetXY()) == new Vector2Int(32, 25) && after != null && after.Coord == eastChunk && !inOld && inRegisters == 1 && GC.EnemyAt(bat.GetXY()) == bat,
+            bat.GetXY() == eastTile && after != null && after.Coord == eastChunk && !inOld && inRegisters == 1 && GC.EnemyAt(bat.GetXY()) == bat,
             "Feld " + ToOld(bat.GetXY()) + " Register " + (after == null ? "null" : after.Coord.ToString()) + " im alten=" + inOld + " Register gesamt=" + inRegisters);
 
         // Death: out of every register; the sum follows the living.

@@ -43,6 +43,7 @@ public partial class AgentPlaytest {
         AddMeasureSteps(d); // AgentPlaytest.Measure.cs (plan Kartensystem, step 1): KS1, only with AGENT_KS=1 (RunMeasure)
         AddWorldMapSteps(d); // AgentPlaytest.WorldMap.cs (plan Kartensystem, step 2): KS2, only with filter KS2 (RunWorldMap)
         AddWindowSteps(d); // AgentPlaytest.Window.cs (plan Kartensystem, step 3): KS3, only with filter KS3 (RunWindow)
+        AddRuntimeBuildSteps(d); // AgentPlaytest.RuntimeBuild.cs (plan Kartensystem, step 4): KS4, only with filter KS4 (RunRuntimeBuild)
         AddCameraSteps(d);
         AddOpenWorldSteps(d);
         AddSessionSteps(d); // AgentPlaytest.Session.cs (plan scenes and dungeons, steps 1-3): SC1-SC3 on OpenWorld

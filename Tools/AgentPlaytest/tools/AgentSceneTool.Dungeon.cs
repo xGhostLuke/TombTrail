@@ -43,8 +43,7 @@ public static partial class AgentSceneTool {
 
         var floor = GameObject.FindGameObjectWithTag("FloorTilemap").GetComponent<Tilemap>();
         var walls = GameObject.FindGameObjectWithTag("Walls").GetComponent<Tilemap>();
-        var source = floor.transform.parent.GetComponent<MapSource>();
-        if (source == null) throw new Exception("Dungeon scene has no MapSource (copy of OpenWorld expected)");
+        var source = LegacyMapSource(); // a fresh copy of OpenWorld (runtime build since step 4) gets its MapSource back
         source.map = AssetDatabase.LoadAssetAtPath<TextAsset>(DungeonMapPath);
         source.legend = AssetDatabase.LoadAssetAtPath<MapLegend>(OpenWorldLegendPath);
         if (source.map == null || source.legend == null) throw new Exception("Dungeon map text or legend missing");

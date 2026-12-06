@@ -139,7 +139,9 @@ public partial class AgentPlaytest {
         var b = world.Bounds;
         Check("KS2 " + scene + ": Rand außen ist Wand, kein Feld", !GC.IsValidTile(b.xMin - 1, b.yMin) && GC.GetTileValue(b.xMin - 1, b.yMin) == TileValue.Obstacle
             && !GC.IsValidTile(b.xMax, b.yMax - 1) && GC.GetTileValue(b.xMax, b.yMax - 1) == TileValue.Obstacle && GC.GetTile(b.xMin, b.yMin - 1) == null);
-        if (scene != "Level1") Check("KS2 " + scene + ": Karte liegt bei negativem y (Zeilen ab 0 nach oben)", b.yMin < 0 && b.yMax == 1, b.ToString());
+        // Since plan step 4 OpenWorld is built at runtime: its region lies at chunk (0, 0), text row r = world y r.
+        if (scene == "OpenWorld") Check("KS2 OpenWorld: Karte liegt ab Chunk (0,0) (Laufzeitbau, Zeile r = Welt-y r)", b.xMin == 0 && b.yMin == 0 && b.yMax == 50, b.ToString());
+        else if (scene != "Level1") Check("KS2 " + scene + ": Karte liegt bei negativem y (Zeilen ab 0 nach oben)", b.yMin < 0 && b.yMax == 1, b.ToString());
 
         // Every figure and exit stands on (x, -y) of its tile.
         int off = 0;
@@ -163,12 +165,13 @@ public partial class AgentPlaytest {
         // Old(): an old tile index of the scene is the same place as before, fixed numbers per scene.
         Check("KS2 " + scene + ": Old ist eine reine Verschiebung", Old(5, 7) - Old(0, 0) == new Vector2Int(5, 7) && ToOld(Old(12, 3)) == new Vector2Int(12, 3));
         if (scene == "OpenWorld") {
-            Check("KS2 OpenWorld: Old(x, y) = (x, y - 49)", Old(0, 0) == new Vector2Int(0, -49) && Old(18, 25) == new Vector2Int(18, -24), Old(0, 0).ToString());
-            Check("KS2 OpenWorld: Treppe alt (79,21) = Welt (79,-28), Unity (79,28)", FindObjectsByType<SceneExit>(FindObjectsSortMode.None).Any(x => x.GetXY() == new Vector2Int(79, -28) && x.transform.position == new Vector3(79, 28, x.transform.position.z)));
-            Check("KS2 OpenWorld: Spielerstart (18,-24), Unity (18,24), Chunk [0,-1] lokal (18,8)", P.GetXY() == new Vector2Int(18, -24) && P.transform.position.x == 18f && P.transform.position.y == 24f
-                && new WorldPos(18, -24).Chunk == new ChunkCoord(0, -1) && new WorldPos(18, -24).Local == new Vector2Int(18, 8), P.GetXY().ToString());
-            Check("KS2 OpenWorld: Felder (31,-24) und (32,-24) in zwei Chunks, beide da", new WorldPos(31, -24).Chunk != new WorldPos(32, -24).Chunk
-                && GC.IsValidTile(31, -24) && GC.IsValidTile(32, -24) && world.ChunkCount == 9, "Chunks " + world.ChunkCount);
+            // Runtime build (step 4): the old index (x, y) was text tile (x - 1, y), the region starts at world (0, 0).
+            Check("KS2 OpenWorld: Old(x, y) = (x - 1, y)", Old(0, 0) == new Vector2Int(-1, 0) && Old(18, 25) == new Vector2Int(17, 25), Old(0, 0).ToString());
+            Check("KS2 OpenWorld: Treppe alt (79,21) = Welt (78,21), Unity (78,-21)", FindObjectsByType<SceneExit>(FindObjectsSortMode.None).Any(x => x.GetXY() == new Vector2Int(78, 21) && x.transform.position == new Vector3(78, -21, x.transform.position.z)));
+            Check("KS2 OpenWorld: Spielerstart (17,25), Unity (17,-25), Chunk [0,0] lokal (17,25)", P.GetXY() == new Vector2Int(17, 25) && P.transform.position.x == 17f && P.transform.position.y == -25f
+                && new WorldPos(17, 25).Chunk == new ChunkCoord(0, 0) && new WorldPos(17, 25).Local == new Vector2Int(17, 25), P.GetXY().ToString());
+            Check("KS2 OpenWorld: Felder (31,25) und (32,25) in zwei Chunks, beide da", new WorldPos(31, 25).Chunk != new WorldPos(32, 25).Chunk
+                && GC.IsValidTile(31, 25) && GC.IsValidTile(32, 25) && world.ChunkCount == 6, "Chunks " + world.ChunkCount);
         } else if (scene == "Dungeon1") {
             Check("KS2 Dungeon1: Old(x, y) = (x, y - 24), Treppe (7,-22)", Old(0, 0) == new Vector2Int(0, -24) && FindObjectsByType<SceneExit>(FindObjectsSortMode.None).Any(x => x.GetXY() == new Vector2Int(7, -22)), Old(0, 0).ToString());
         } else {

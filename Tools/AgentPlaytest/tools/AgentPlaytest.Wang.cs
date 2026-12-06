@@ -68,6 +68,9 @@ public partial class AgentPlaytest {
         var rows = OwRows();
         int h = rows.Length, w = rows[0].Length;
         var legend = Asset<MapLegend>("Assets/Maps/OpenWorld.asset");
+        // Cells are those of the baked scene (text (c, r) in cell (c, h - 1 - r)) shifted by delta: since plan Kartensystem step 4
+        // OpenWorld is built at runtime and its text tile (0, 0) is world tile (0, 0), cell (-1, 0).
+        var delta = floor.WorldToCell(GC.TileToWorldCoordinate(Old(1, 0).x, Old(1, 0).y)) - new Vector3Int(0, h - 1, 0);
 
         // Logic unchanged: every cell holds the plain tiles of its symbol, in white.
         int logicWrong = 0;
@@ -76,7 +79,7 @@ public partial class AgentPlaytest {
             for (int c = 0; c < w; c++) {
                 var entry = legend.Find(rows[r][c]);
                 var terrain = entry.kind == MapSymbolKind.Terrain ? entry : legend.Find(entry.ground[0]);
-                var cell = new Vector3Int(c, h - 1 - r, 0);
+                var cell = new Vector3Int(c, h - 1 - r, 0) + delta;
                 bool ok = floor.GetTile(cell) == terrain.floor && walls.GetTile(cell) == terrain.obstacle
                     && (terrain.floor == null || floor.GetColor(cell) == Color.white) && (terrain.obstacle == null || walls.GetColor(cell) == Color.white);
                 if (!ok) {
@@ -86,14 +89,14 @@ public partial class AgentPlaytest {
             }
         }
         Check("Logik: Floor und Obstacles je Zelle die Kacheln der Legende (4000 Zellen)", logicWrong == 0, "falsch=" + logicWrong + " " + logicFirst);
-        Check("Logik-Bounds 80x50 ab (0,0)", walls.cellBounds == new BoundsInt(0, 0, 0, 80, 50, 1), walls.cellBounds.ToString());
+        Check("Logik-Bounds 80x50 ab der Zelle des Textfelds (0,49)", walls.cellBounds == new BoundsInt(delta.x, delta.y, 0, 80, 50, 1), walls.cellBounds.ToString());
 
         // Every corner as expected.
         int wrong = 0, transitions = 0, empty = 0;
         string wrongFirst = "";
         for (int i = 0; i <= w; i++) {
             for (int j = 0; j <= h; j++) {
-                string expected = ExpectedCorner(rows, i, j), actual = TileId(view.GetTile(new Vector3Int(i, j, 0)));
+                string expected = ExpectedCorner(rows, i, j), actual = TileId(view.GetTile(new Vector3Int(i, j, 0) + delta));
                 if (expected == "") empty++;
                 else if (!expected.EndsWith("/wang_0") && !expected.EndsWith("/wang_15")) transitions++;
                 if (expected != actual) {
@@ -122,14 +125,14 @@ public partial class AgentPlaytest {
         };
         foreach (var k in known) {
             var m = Regex.Match(k[0], @"\((\d+),(\d+)\)");
-            var cell = new Vector3Int(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), 0);
+            var cell = new Vector3Int(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), 0) + delta;
             string actual = TileId(view.GetTile(cell));
             Check("Ecke " + k[0] + (k[1] == "" ? "" : ": " + k[1]), actual == k[1], "ist '" + actual + "'");
         }
         // Under the empty corner (60,24) the four cells keep their plain tiles: path, cave floor, grass, rock.
         Check("Unter der leeren Ecke (60,24) die Vollkacheln Weg, Höhlenboden, Gras, Fels",
-            floor.GetTile(new Vector3Int(59, 24, 0)) == legend.Find(',').floor && floor.GetTile(new Vector3Int(60, 24, 0)) == legend.Find('_').floor
-            && floor.GetTile(new Vector3Int(59, 23, 0)) == legend.Find('.').floor && walls.GetTile(new Vector3Int(60, 23, 0)) == legend.Find('#').obstacle);
+            floor.GetTile(new Vector3Int(59, 24, 0) + delta) == legend.Find(',').floor && floor.GetTile(new Vector3Int(60, 24, 0) + delta) == legend.Find('_').floor
+            && floor.GetTile(new Vector3Int(59, 23, 0) + delta) == legend.Find('.').floor && walls.GetTile(new Vector3Int(60, 23, 0) + delta) == legend.Find('#').obstacle);
 
         // Overlay: trees and house walls again on top, nothing else.
         int overlayWrong = 0;
@@ -137,7 +140,7 @@ public partial class AgentPlaytest {
             for (int c = 0; c < w; c++) {
                 char s = rows[r][c];
                 TileBase expected = s == 'T' || s == '=' ? legend.Find(s).obstacle : null;
-                if (above.GetTile(new Vector3Int(c, h - 1 - r, 0)) != expected) overlayWrong++;
+                if (above.GetTile(new Vector3Int(c, h - 1 - r, 0) + delta) != expected) overlayWrong++;
             }
         }
         Check("ObstacleView: genau die Bäume und Hauswände", overlayWrong == 0, "falsch=" + overlayWrong);

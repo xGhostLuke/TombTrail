@@ -106,11 +106,12 @@ public partial class AgentPlaytest {
         var size = GC.getMapSize();
         Check("Kartengröße 80x50", size == new Vector2Int(80, 50), size.ToString());
         Check("Spieler startet auf dem Dorfplatz " + Coord(OwStart), P.GetXY() == OwStart && GC.GetTileValue(OwStart.x, OwStart.y) == TileValue.Player, P.GetXY().ToString());
-        Check("Spieler steht in der Welt auf (18,24)", P.transform.position.x == 18f && P.transform.position.y == 24f, P.transform.position.ToString());
+        // Since plan Kartensystem step 4 the region OpenWorld lies at chunk (0, 0): text tile (17, 25) = world tile = Unity (17, -25).
+        Check("Spieler steht in der Welt auf (17,-25)", P.transform.position.x == 17f && P.transform.position.y == -25f, P.transform.position.ToString());
         Check("Kamera auf dem Spieler", Vector2.Distance(Camera.main.transform.position, P.transform.position) < 0.5f, Camera.main.transform.position + " vs " + P.transform.position);
         Check("Bewohner auf " + Coord(OwVillager), NpcXY("Villager") == OwVillager && GC.GetTileValue(OwVillager.x, OwVillager.y) == TileValue.Npc, NpcXY("Villager").ToString());
         Check("Reisender auf " + Coord(OwTraveler), NpcXY("Traveler") == OwTraveler && GC.GetTileValue(OwTraveler.x, OwTraveler.y) == TileValue.Npc, NpcXY("Traveler").ToString());
-        Check("Bewohner steht in der Welt auf (16,27)", Npc("Villager").transform.position.x == 16f && Npc("Villager").transform.position.y == 27f, Npc("Villager").transform.position.ToString());
+        Check("Bewohner steht in der Welt auf (15,-22)", Npc("Villager").transform.position.x == 15f && Npc("Villager").transform.position.y == -22f, Npc("Villager").transform.position.ToString());
         Check("Reisender liefert an den Bewohner", Delivery.kind == QuestKind.Deliver && Delivery.recipient == Npc("Villager"));
         // Story step 9: five villagers. Oswin and Fenn are the old two renamed, Wenna, Bram and Tamsin stand on the notes W, M, K.
         var npcs = FindObjectsByType<NpcController>(FindObjectsSortMode.None);
@@ -146,7 +147,7 @@ public partial class AgentPlaytest {
         var enemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
         // 12 enemies and, since plan "Szenenwechsel und Dungeons" step 4, the stairs down at the end of the cave.
         Check("13 Spawns unter MapSpawns (12 Gegner, Treppe)", spawnRoot != null && spawnRoot.transform.childCount == 13, spawnRoot == null ? "kein MapSpawns" : "children=" + spawnRoot.transform.childCount);
-        Check("Treppe nach Dungeon1 auf (79,21)", GameObject.Find("StairsDown (79,21)") != null && OwRows()[21][78] == '>');
+        Check("Treppe nach Dungeon1 auf (79,21)", FindSpawn("StairsDown", Old(79, 21)) != null && OwRows()[21][78] == '>');
         Check("Alle Gegner stammen aus der Karte", enemies.Length == 12 && spawnRoot != null && enemies.All(e => e.transform.parent == spawnRoot.transform), "Gegner " + enemies.Length);
         var rows = OwRows();
         var skeletons = enemies.Where(e => e.GetEntityName() == "Skeleton").ToArray();
@@ -154,8 +155,8 @@ public partial class AgentPlaytest {
         Check("Skelette stehen auf ihren Kartenfeldern (s)", skeletons.All(e => TextAt(rows, e.GetXY()) == 's'));
         Check("7 Fledermäuse in Wald und Wiese", enemies.Count(e => e.GetEntityName() == "Bat") == 7);
         Check("Übungspuppe auf (20,25)", enemies.Any(e => e.GetEntityName() == "Dummie" && e.GetXY() == Old(20, 25)));
-        // The MapBuilder names spawns after the old tile index.
-        var ringBat = GameObject.Find("RingBat " + Coord(ToOld(OwRingBat)));
+        // Spawn names: see FindSpawn.
+        var ringBat = FindSpawn("RingBat", OwRingBat);
         Check("Ring-Bat auf " + Coord(OwRingBat) + " südlich des Dorfs", ringBat != null && GC.GetTileValue(OwRingBat.x, OwRingBat.y) == TileValue.Enemy && TextAt(rows, OwRingBat) == 'B');
         if (ringBat != null) {
             var drops = (List<ItemObject>)F(ringBat.GetComponent<EnemyController>(), "itemDrops");
@@ -255,7 +256,7 @@ public partial class AgentPlaytest {
         yield return AcceptRingOffer();
         Check("Ring-Auftrag angenommen", TheQuest.state == QuestState.Accepted && !DialogueOpen, TheQuest.state.ToString());
         TeleportPlayerWithCamera(OwNextToRingBat);
-        var bat = GameObject.Find("RingBat " + Coord(ToOld(OwRingBat))).GetComponent<EnemyController>();
+        var bat = FindSpawn("RingBat", OwRingBat).GetComponent<EnemyController>();
         Check("Ring-Bat steht noch auf " + Coord(OwRingBat), bat.GetXY() == OwRingBat, bat.GetXY().ToString());
         int hp = P.GetHealth();
         yield return Click(OwRingBat);
@@ -308,7 +309,7 @@ public partial class AgentPlaytest {
         TeleportPlayerWithCamera(Old(36, 27));
         SetF(P, "maxHealth", 1000);
         SetF(P, "health", 1000);
-        var bat = GameObject.Find("Bat (36,20)").GetComponent<EnemyController>();
+        var bat = FindSpawn("Bat", Old(36, 20)).GetComponent<EnemyController>();
         yield return MeasureEnemyTurns("OpenWorld mit Bat in Sicht (Abstand 7)", 6);
         Check("Bat ist näher gekommen", GC.GetDistanceToTile(Old(36, 27).x, Old(36, 27).y, bat.GetXY().x, bat.GetXY().y) < 7, bat.GetXY().ToString());
     }

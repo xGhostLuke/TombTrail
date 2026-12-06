@@ -68,6 +68,7 @@ public static partial class AgentSceneTool {
         ApplyRingReward(); // the ring quest pays the Broken Sword (AgentSceneTool.Quests.cs)
         WireAbilities(); // abilities step 7: PlayerAbilities, ability bar and skill tree window (AgentSceneTool.Abilities.cs)
         WireXpBar(); // XP bar under the hearts (AgentSceneTool.XpBar.cs)
+        SetUpWorldBuilder(); // plan Kartensystem step 4: the scene builds at runtime, the bake above is removed again (AgentSceneTool.World.cs)
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");
