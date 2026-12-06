@@ -5,7 +5,7 @@ Test- und Szenenwerkzeug des Projekts, das Agenten (und Luke) im Unity-Batchmode
 - `run.sh AgentPlaytest.Run <logname> noquit` startet den Durchlauf. Ergebnis im Log unter `[PLAYTEST]`.
 - `run.sh AgentSceneTool.<Methode> <logname>` führt ein Szenen-Skript aus.
 - Vorher muss Unity zu sein. Das Skript kopiert `tools/` nach `Assets/__AgentTemp` und löscht es danach wieder.
-- `AGENT_ONLY=<Text>` wählt Szenarien aus, `AGENT_SNAP_DIR=<Pfad>` ist für Bilder nötig.
+- `AGENT_ONLY=<Text>` wählt Szenarien aus, `AGENT_SNAP_DIR=<Pfad>` ist für Bilder nötig. Ohne gesetztes `AGENT_SNAP_DIR` schreiben `Run` (S8b) und `RunMap` Bilder nach `C:\`, scheitern mit `UnauthorizedAccessException`, und `RunMap` hängt bis zum Timeout; für Gesamtläufe deshalb immer setzen (2026-12-06).
 - `run.sh AgentPlaytest.RunMap <logname> noquit` prüft das Kartenwerkzeug (`MapBuilder`): baut eine 14×9-Testkarte mit Dungeon-Tiles in eine Wegwerfkopie von `Level1` unter `Assets/__AgentTemp`, Fehlerfälle als `[TOOL] CHECK`, Szenarien `MB*` nur mit gesetzter `AGENT_SCENE` (setzt `RunMap` selbst).
 - Die Textkarte der Open-World-Szene erzeugt `python -I Tools/AgentPlaytest/make_openworld_map.py <Zieldatei>` und prüft dabei die Erreichbarkeit aller Ziele.
 
