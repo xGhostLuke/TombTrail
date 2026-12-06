@@ -21,10 +21,13 @@ PACK = ROOT / "Art" / "StylePack"
 PALETTE_PNG = ROOT / "Art" / "Palette.png"
 PALETTE_JSON = PACK / "palette_hex.json"
 ANCHORS = [
-    ("A1_FigureWarm.png", (32, 32)),
-    ("A2_FigureCool.png", (32, 32)),
-    ("A3_ItemSmall.png", (32, 32)),
-    ("A4_ItemLong.png", (32, 64)),
+    # (Datei, Rahmen, Mindestanteil auf der Palette in %)
+    # A1 ist das Original von Bram (Luke, 2026-12-06): die Reduktion machte die Haut orange,
+    # Pro Flash zwingt die Pixel ohnehin per `palette` auf die Palette.
+    ("A1_FigureWarm.png", (32, 32), 0.0),
+    ("A2_FigureCool.png", (32, 32), 100.0),
+    ("A3_ItemSmall.png", (32, 32), 100.0),
+    ("A4_ItemLong.png", (32, 64), 100.0),
 ]
 SHEET = PACK / "anchors_contact.png"
 ZOOM = 6
@@ -133,12 +136,12 @@ def main(argv):
         files = argv[argv.index("--image") + 1:]
         results = [check_image(f, pal, min_pct=95.0) for f in files]
     else:
-        results = [check_image(PACK / "Anchors" / n, pal, size=s) for n, s in ANCHORS]
+        results = [check_image(PACK / "Anchors" / n, pal, size=s, min_pct=m) for n, s, m in ANCHORS]
     for _, line in results:
         print(line)
     ok = ok_pal and all(r[0] for r in results)
-    if "--image" not in argv and all((PACK / "Anchors" / n).exists() for n, _ in ANCHORS):
-        contact_sheet([PACK / "Anchors" / n for n, _ in ANCHORS], SHEET)
+    if "--image" not in argv and all((PACK / "Anchors" / n).exists() for n, _, _ in ANCHORS):
+        contact_sheet([PACK / "Anchors" / n for n, _, _ in ANCHORS], SHEET)
     print("ERGEBNIS: %s" % ("alles in Ordnung" if ok else "mindestens eine Pruefung faellt durch"))
     return 0 if ok else 1
 

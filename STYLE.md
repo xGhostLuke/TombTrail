@@ -342,7 +342,7 @@ daraus gewählt. Alle vier liegen als Kopie in `Art/StylePack/Anchors/` (Origina
 
 | Anker | Datei | Quelle | Warum |
 |---|---|---|---|
-| **A1 Figur warm** | `A1_FigureWarm.png` (32×32) | `Art/PixelLab/Bram/rotations/south.png` (Char-ID `38da00d4-3813-447c-8e28-9f9423f50dd0`), per `reduce_colors` auf die Palette gebracht | gedrungen, vier Köpfe, kräftiger Umriss, warme Haut und Leder; dem Ritter am nächsten |
+| **A1 Figur warm** | `A1_FigureWarm.png` (32×32) | `Art/PixelLab/Bram/rotations/south.png` (Char-ID `38da00d4-3813-447c-8e28-9f9423f50dd0`), Original (Luke 2026-12-06: die Reduktion machte die Haut orange; `palette` erzwingt die Farben) | gedrungen, vier Köpfe, kräftiger Umriss, warme Haut und Leder; dem Ritter am nächsten |
 | **A2 Figur kühl** | `A2_FigureCool.png` (32×32) | `Art/PixelLab/Skeleton/rotations/south.png` (Char-ID `0eac39c5-0125-4f75-bc16-e80a3274a688`), per `reduce_colors` auf die Palette gebracht | Stahl, Knochen, entsättigt; für Gegner und die Rüstung des Ritters |
 | **A3 Gegenstand klein** | `A3_ItemSmall.png` (32×32) | `Assets/Sprites/Items/Ledger.png` (asset `038a6f06-19af-566f-9e07-6a152f3c4bd1`) | 10 Farben, 100 % Palette, Umriss und Lichtkante, ein Violett-Akzent |
 | **A4 Gegenstand lang** | `A4_ItemLong.png` (32×64) | `Assets/Sprites/Items/GuardianBlade.png` (asset `a22186ee-1db3-53cf-b482-4bae6cb530a5`) | 8 Farben, Metall mit Lichtkante; nur für Leinwände ab 32×64 |
