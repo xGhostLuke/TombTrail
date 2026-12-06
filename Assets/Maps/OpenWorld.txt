@@ -1,6 +1,6 @@
 // TombTrail open world test map, 80x50. Row 0 is the north edge. Build it with the menu TombTrail > Build Map From Text.
 // Terrain: # rock   T tree   ~ water   . grass   , path   _ cave floor   = house wall
-// Markers: P player start   b bat   B bat with the villager's ring   s skeleton   D training dummy   V villager (placed by hand)   R traveler (placed by hand)   W Wenna   M Bram   K Tamsin (placed by hand)   > stairs down to Dungeon1
+// Markers: P player start   b bat   B bat with the villager's ring   s skeleton   D training dummy   V Oswin   R Fenn   W Wenna   M Bram   K Tamsin (villagers: spawns of the prefabs under Assets/Prefabs/Npcs, npcId in the prefab)   > stairs down to Dungeon1
 ################################################################################
 #...T......................T......................T......................T.....#
 #.T..T.TT.T.TT..T.T..T.TT..T.T.TT.TT..T.T..T.TT..T.T..T.T....................T.#

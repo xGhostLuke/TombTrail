@@ -98,39 +98,39 @@ MonoBehaviour:
     prefab: {fileID: 3974789935297179498, guid: 9295121ddfac80c4d9e014a406280679, type: 3}
     ground: ','
   - symbol: V
-    label: Villager
-    kind: 3
+    label: Oswin
+    kind: 2
     floor: {fileID: 0}
     obstacle: {fileID: 0}
-    prefab: {fileID: 0}
+    prefab: {fileID: 3585795910534666995, guid: 69c88a0ba526d21498e933992ddb686f, type: 3}
     ground: ','
   - symbol: R
-    label: Traveler
-    kind: 3
+    label: Fenn
+    kind: 2
     floor: {fileID: 0}
     obstacle: {fileID: 0}
-    prefab: {fileID: 0}
+    prefab: {fileID: 810730928721955204, guid: 35444f98ed0001643a48e0f0710c0420, type: 3}
     ground: .
   - symbol: W
     label: Wenna
-    kind: 3
+    kind: 2
     floor: {fileID: 0}
     obstacle: {fileID: 0}
-    prefab: {fileID: 0}
+    prefab: {fileID: 5084732273463917179, guid: 90cacfcdd5057454185af92640fb712f, type: 3}
     ground: ','
   - symbol: M
     label: Bram
-    kind: 3
+    kind: 2
     floor: {fileID: 0}
     obstacle: {fileID: 0}
-    prefab: {fileID: 0}
+    prefab: {fileID: 8195315782434511391, guid: d0ca5f6059f9ae240bcf7cec7caab068, type: 3}
     ground: ','
   - symbol: K
     label: Tamsin
-    kind: 3
+    kind: 2
     floor: {fileID: 0}
     obstacle: {fileID: 0}
-    prefab: {fileID: 0}
+    prefab: {fileID: 1086442202967110174, guid: f911cfe4cc44b7140ad7c0fdf789789c, type: 3}
     ground: ','
   - symbol: '>'
     label: Stairs down to Dungeon1
