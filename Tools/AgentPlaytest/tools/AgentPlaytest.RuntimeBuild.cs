@@ -165,6 +165,9 @@ public partial class AgentPlaytest {
         var root = GameObject.Find(WorldBuilder.SpawnRootName);
         if (root != null) {
             foreach (Transform child in root.transform) {
+                // Step 5: villagers are spawns now. They stay in the "Figure" layer under their old scene names, so the layer still
+                // compares with the reference of the old editor map (a Figure line below), not with the spawns of that map.
+                if (child.GetComponent<NpcController>() != null) continue;
                 var t = Ks4TileOf(child.gameObject, textOrigin, oldIndex);
                 string prefab = child.name.Substring(0, child.name.LastIndexOf(" ("));
                 string kind = child.GetComponent<SceneExit>() != null ? "Exit" : child.GetComponent<EnemyController>() != null ? "Enemy:" + child.GetComponent<EnemyController>().GetEntityName() : "?";
@@ -173,10 +176,22 @@ public partial class AgentPlaytest {
         }
         lines.Add("Figure|" + Ks4TileOf(GameObject.FindGameObjectWithTag("Player"), textOrigin, oldIndex) + "|Player");
         foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsSortMode.None)) {
-            lines.Add("Figure|" + Ks4TileOf(npc.gameObject, textOrigin, oldIndex) + "|" + npc.name);
+            lines.Add("Figure|" + Ks4TileOf(npc.gameObject, textOrigin, oldIndex) + "|" + Ks4OldNpcName(npc));
         }
         lines.Sort(StringComparer.Ordinal);
         return lines;
+    }
+
+    // The scene object names of the villagers in the old editor map (9317a37); the spawns carry the prefab name and tile, the id is stable.
+    private static string Ks4OldNpcName(NpcController npc) {
+        switch (npc.NpcId) {
+            case "oswin": return "Villager";
+            case "fenn": return "Traveler";
+            case "wenna": return "Wenna";
+            case "bram": return "Bram";
+            case "tamsin": return "Tamsin";
+            default: return npc.NpcId;
+        }
     }
 
     private static string Ks4TileOf(GameObject go, WorldPos textOrigin, bool oldIndex) {
@@ -231,7 +246,9 @@ public partial class AgentPlaytest {
                     "Laufzeit " + r.Count + " " + hash.Substring(0, 12) + ", Referenz " + old[1] + " " + old[2].Substring(0, Math.Min(12, old[2].Length)));
             }
         }
-        Check("KS4 13 Spawns, 12 Gegner registriert", runtime.Count(l => l.StartsWith("Spawn|")) == 13 && GC.Enemies.Count() == 12, GC.Enemies.Count().ToString());
+        Check("KS4 13 Spawns (ohne die fünf Bewohner), 12 Gegner registriert", runtime.Count(l => l.StartsWith("Spawn|")) == 13 && GC.Enemies.Count() == 12, GC.Enemies.Count().ToString());
+        Check("KS4 Bewohner: fünf Spawns mit npcId unter MapSpawns, in der Figure-Ebene", runtime.Count(l => l.StartsWith("Figure|") && !l.EndsWith("|Player")) == 5
+            && FindObjectsByType<NpcController>(FindObjectsSortMode.None).All(n => n.transform.parent != null && n.transform.parent.name == WorldBuilder.SpawnRootName));
         // The WorldMap of the build: every text tile is a tile, obstacle exactly where the Obstacles tilemap has one.
         var walls = GameObject.FindGameObjectWithTag("Walls").GetComponent<Tilemap>();
         string[] rows = MapText.ParseRows(builder.definition.FindLevel(builder.level).regions[0].map.text);

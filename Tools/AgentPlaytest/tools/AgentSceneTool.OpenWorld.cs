@@ -22,13 +22,16 @@ public static partial class AgentSceneTool {
     /// </summary>
     public static void BuildOpenWorldScene() {
         ImportStoryArt(); // story step 10: sprites of the new villagers, the Tallyman and the ledger (AgentSceneTool.Story.cs)
-        BuildOpenWorldLegend(); // the legend has to know every symbol of the map, including the ring bat (B)
         bool fresh = AssetDatabase.LoadAssetAtPath<SceneAsset>(OpenWorldScenePath) == null;
         if (fresh && !AssetDatabase.CopyAsset(ScenePath, OpenWorldScenePath)) throw new Exception("Scene copy failed");
         var scene = EditorSceneManager.OpenScene(OpenWorldScenePath);
+        EnsureNpcPrefabs(); // step 5: the villagers are prefabs (from the scene objects of Level1 or the old OpenWorld), the legend names them
+        BuildOpenWorldLegend(); // the legend has to know every symbol of the map, including the ring bat (B) and the villagers
+        if (EditorSceneManager.GetActiveScene() != scene) throw new Exception("BuildOpenWorldLegend changed the open scene");
 
         // Level1's enemies stand on dungeon tiles, the map spawns its own (and a rebuild clears old spawns anyway).
-        // The villagers stay: they carry the quests, and the traveler's quest points at the villager.
+        // The villagers are spawns of the map now, the objects of the scene go (their prefabs are made above).
+        RemoveSceneVillagers();
         int removed = 0;
         foreach (var entity in UnityEngine.Object.FindObjectsByType<EntityController>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             if (entity is PlayerController) continue;
@@ -37,7 +40,6 @@ public static partial class AgentSceneTool {
         }
         Debug.Log("[TOOL] removed " + removed + " entities" + (fresh ? " of Level1" : " (old spawns)"));
 
-        EnsureStoryVillagers(); // the notes W, M and K name scene objects; they have to exist before the build
         var floor = GameObject.FindGameObjectWithTag("FloorTilemap").GetComponent<Tilemap>();
         var grid = floor.transform.parent.gameObject;
         var source = grid.GetComponent<MapSource>();
@@ -48,12 +50,9 @@ public static partial class AgentSceneTool {
         object report = Build(source);
         Debug.Log("[TOOL] open world build: " + report);
 
-        // Notes name the tiles of things the scene places by hand ("Villager (16,22)"): since plan step 8 the
-        // MapBuilder moves the scene object of that name there itself, so a changed map moves the villagers along.
+        // Plan Kartensystem step 5: V, R, W, M and K are spawns of the villager prefabs, no notes any more.
         var notes = (List<string>)report.GetType().GetField("notes").GetValue(report);
-        var moved = (List<string>)report.GetType().GetField("moved").GetValue(report);
-        foreach (string note in moved) Debug.Log("[TOOL] " + note + " placed by the MapBuilder");
-        ToolCheck("Fünf Notizen (V, R, W, M, K), alle Bewohner gesetzt", notes.Count == 5 && moved.SequenceEqual(notes), string.Join(", ", notes) + " / " + string.Join(", ", moved));
+        ToolCheck("Keine Notizen mehr, 18 Spawns mit den fünf Bewohnern", notes.Count == 0 && report.ToString().Contains("18 spawns"), report.ToString());
 
         // Build settings: Level1 keeps index 0 (the game and the test driver load scene 0), OpenWorld follows.
         var scenes = EditorBuildSettings.scenes.ToList();

@@ -80,12 +80,12 @@ public static partial class AgentSceneTool {
         legend.entries.Add(new MapLegend.Entry { symbol = "B", label = "Bat with ring", kind = Scripts.MapSymbolKind.Spawn, prefab = ringBat, ground = "." });
         legend.entries.Add(new MapLegend.Entry { symbol = "s", label = "Skeleton", kind = Scripts.MapSymbolKind.Spawn, prefab = skeleton, ground = "_" });
         legend.entries.Add(new MapLegend.Entry { symbol = "D", label = "Training dummy", kind = Scripts.MapSymbolKind.Spawn, prefab = dummy, ground = "," });
-        legend.entries.Add(new MapLegend.Entry { symbol = "V", label = "Villager", kind = Scripts.MapSymbolKind.Note, ground = "," });
-        legend.entries.Add(new MapLegend.Entry { symbol = "R", label = "Traveler", kind = Scripts.MapSymbolKind.Note, ground = "." });
-        // Story step 9: the new villagers of the village (scene objects of these names, AgentSceneTool.Story.cs).
-        legend.entries.Add(new MapLegend.Entry { symbol = "W", label = "Wenna", kind = Scripts.MapSymbolKind.Note, ground = "," });
-        legend.entries.Add(new MapLegend.Entry { symbol = "M", label = "Bram", kind = Scripts.MapSymbolKind.Note, ground = "," });
-        legend.entries.Add(new MapLegend.Entry { symbol = "K", label = "Tamsin", kind = Scripts.MapSymbolKind.Note, ground = "," });
+        // Plan Kartensystem step 5: the villagers are spawns of their prefabs (Assets/Prefabs/Npcs, the npcId sits in the prefab).
+        foreach (string[] spec in NpcSpecs) {
+            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(NpcPrefabPath(spec[0]));
+            if (npcPrefab == null) throw new Exception("Villager prefab missing: " + NpcPrefabPath(spec[0]) + ", run BuildOpenWorldScene");
+            legend.entries.Add(new MapLegend.Entry { symbol = spec[3], label = spec[0], kind = Scripts.MapSymbolKind.Spawn, prefab = npcPrefab, ground = spec[3] == "R" ? "." : "," });
+        }
         // Dungeon1.txt uses the same legend; its player start and bats stand on cave floor instead of path and grass.
         legend.entries.Add(new MapLegend.Entry { symbol = ">", label = "Stairs down to Dungeon1", kind = Scripts.MapSymbolKind.Spawn, prefab = stairsDown, ground = "_" });
         legend.entries.Add(new MapLegend.Entry { symbol = "<", label = "Stairs up to OpenWorld", kind = Scripts.MapSymbolKind.Spawn, prefab = stairsUp, ground = "_" });

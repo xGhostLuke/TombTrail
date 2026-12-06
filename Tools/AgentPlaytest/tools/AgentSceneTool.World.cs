@@ -52,7 +52,7 @@ public static partial class AgentSceneTool {
 
     /// <summary>
     /// In the open scene (OpenWorld): WorldBuilder on the grid instead of the MapSource, a preview build to check the
-    /// notes (five villagers placed), then every tile and spawn removed again. Does not save.
+    /// spawns (five villagers with npcId), then every tile and spawn removed again. Does not save.
     /// </summary>
     public static void SetUpWorldBuilder() {
         var floor = GameObject.FindGameObjectWithTag("FloorTilemap").GetComponent<Tilemap>();
@@ -77,8 +77,8 @@ public static partial class AgentSceneTool {
         }
         Debug.Log("[TOOL] runtime build preview: " + report);
         ToolCheck("Vorschau ohne Warnung", warnings.Count == 0, string.Join(" | ", warnings));
-        ToolCheck("Vorschau: 80x50, 13 Spawns, fünf Notizen, alle Bewohner gesetzt", report.width == 80 && report.height == 50 && report.spawns == 13
-            && report.notes.Count == 5 && report.moved.SequenceEqual(report.notes), report.ToString());
+        ToolCheck("Vorschau: 80x50, 18 Spawns (13 wie vorher, fünf Bewohner), keine Notizen, npcIds ohne Fehler", report.width == 80 && report.height == 50 && report.spawns == 18
+            && report.notes.Count == 0 && report.problems.Count == 0 && report.npcs.OrderBy(n => n).SequenceEqual(new[] { "bram", "fenn", "oswin", "tamsin", "wenna" }), report.ToString());
         builder.Clear();
         EditorUtility.SetDirty(builder);
     }

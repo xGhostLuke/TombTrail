@@ -39,7 +39,13 @@ public partial class AgentPlaytest {
     private bool DialogueTyping { get { var d = FindAnyObjectByType<DialogueWindowScript>(FindObjectsInactive.Include); return d != null && d.IsTyping; } }
     private List<GameObject> AnswerButtons { get { return (List<GameObject>)F(Dialogue, "answerButtons"); } }
     private QuestItemObject Parcel { get { return Asset<QuestItemObject>("Assets/Items/Parcel.asset"); } }
-    private NpcController Npc(string n) { return GameObject.Find(n).GetComponent<NpcController>(); }
+    // Since plan Kartensystem step 5 a villager is found by npcId, in Level1 (hand-placed, scene names Villager and Traveler) as
+    // well as in OpenWorld (spawns of the map). The names of the old tests map to the ids; a villager of another name is searched by object name.
+    private NpcController Npc(string n) {
+        string id = n == "Villager" ? "oswin" : n == "Traveler" ? "fenn" : n.ToLowerInvariant();
+        var found = NpcController.Find(id);
+        return found != null ? found : GameObject.Find(n).GetComponent<NpcController>();
+    }
     private Quest QuestOf(string n) { return (Quest)F(Npc(n), "quest"); }
     private Quest Delivery { get { return QuestOf("Traveler"); } }
     private Vector2Int NextToVillager { get { return Old(5, 3); } }

@@ -112,10 +112,13 @@ public partial class AgentPlaytest {
         Check("Bewohner auf " + Coord(OwVillager), NpcXY("Villager") == OwVillager && GC.GetTileValue(OwVillager.x, OwVillager.y) == TileValue.Npc, NpcXY("Villager").ToString());
         Check("Reisender auf " + Coord(OwTraveler), NpcXY("Traveler") == OwTraveler && GC.GetTileValue(OwTraveler.x, OwTraveler.y) == TileValue.Npc, NpcXY("Traveler").ToString());
         Check("Bewohner steht in der Welt auf (15,-22)", Npc("Villager").transform.position.x == 15f && Npc("Villager").transform.position.y == -22f, Npc("Villager").transform.position.ToString());
-        Check("Reisender liefert an den Bewohner", Delivery.kind == QuestKind.Deliver && Delivery.recipient == Npc("Villager"));
+        Check("Reisender liefert an den Bewohner (recipientId oswin löst auf)", Delivery.kind == QuestKind.Deliver && Delivery.recipientId == "oswin" && NpcController.Find(Delivery.recipientId) == Npc("Villager"));
         // Story step 9: five villagers. Oswin and Fenn are the old two renamed, Wenna, Bram and Tamsin stand on the notes W, M, K.
         var npcs = FindObjectsByType<NpcController>(FindObjectsSortMode.None);
         Check("Fünf Bewohner in der Szene", npcs.Length == 5, string.Join(", ", npcs.Select(n => (string)F(n, "npcName"))));
+        // Plan Kartensystem step 5: the villagers are spawns of the map (prefabs under Assets/Prefabs/Npcs), each with its npcId.
+        Check("Bewohner sind Spawns unter MapSpawns, mit npcId oswin, fenn, wenna, bram, tamsin", npcs.All(n => n.transform.parent != null && n.transform.parent.name == "MapSpawns")
+            && string.Join(",", npcs.Select(n => n.NpcId).OrderBy(i => i)) == "bram,fenn,oswin,tamsin,wenna", string.Join(",", npcs.Select(n => n.NpcId)));
         Check("Namen: Oswin Tallow und Fenn", (string)F(Npc("Villager"), "npcName") == "Oswin Tallow" && (string)F(Npc("Traveler"), "npcName") == "Fenn");
         var rowsText = OwRows();
         foreach (var villager in new[] { ("Wenna", OwWenna, 'W', "Wenna Rook"), ("Bram", OwBram, 'M', "Bram Coldwell"), ("Tamsin", OwTamsin, 'K', "Tamsin Hale") }) {
@@ -146,7 +149,7 @@ public partial class AgentPlaytest {
         var spawnRoot = GameObject.Find("MapSpawns");
         var enemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
         // 12 enemies and, since plan "Szenenwechsel und Dungeons" step 4, the stairs down at the end of the cave.
-        Check("13 Spawns unter MapSpawns (12 Gegner, Treppe)", spawnRoot != null && spawnRoot.transform.childCount == 13, spawnRoot == null ? "kein MapSpawns" : "children=" + spawnRoot.transform.childCount);
+        Check("18 Spawns unter MapSpawns (12 Gegner, Treppe, fünf Bewohner)", spawnRoot != null && spawnRoot.transform.childCount == 18, spawnRoot == null ? "kein MapSpawns" : "children=" + spawnRoot.transform.childCount);
         Check("Treppe nach Dungeon1 auf (79,21)", FindSpawn("StairsDown", Old(79, 21)) != null && OwRows()[21][78] == '>');
         Check("Alle Gegner stammen aus der Karte", enemies.Length == 12 && spawnRoot != null && enemies.All(e => e.transform.parent == spawnRoot.transform), "Gegner " + enemies.Length);
         var rows = OwRows();

@@ -35,10 +35,7 @@ public static partial class AgentSceneTool {
     /// BuildOpenWorldScene, so a rebuilt scene gets it again; alone it only touches the quest field.
     /// </summary>
     public static void SetRingReward() {
-        var scene = EditorSceneManager.OpenScene(OpenWorldScenePath);
         ApplyRingReward();
-        EditorSceneManager.MarkSceneDirty(scene);
-        if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");
         Debug.Log("[TOOL] Ring reward set");
     }
 
@@ -46,16 +43,20 @@ public static partial class AgentSceneTool {
         var sword = AssetDatabase.LoadAssetAtPath<ItemObject>(BrokenSwordPath);
         if (sword == null) throw new Exception("Sword.asset missing");
         var dialogue = EnsureOpenWorldRingDialogue();
+        // Step 5: the villagers are prefabs, the ring is Oswin's second quest (story step 9).
         int found = 0;
-        foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (string[] spec in NpcSpecs) {
+            var npc = NpcAsset(spec[0]);
             var so = new SerializedObject(npc);
-            var quest = FindQuestProperty(so, "ring"); // story step 9: the ring is Oswin's second quest in OpenWorld
+            var quest = FindQuestProperty(so, "ring");
             if (quest == null) continue;
             quest.FindPropertyRelative("itemReward").objectReferenceValue = sword;
             quest.FindPropertyRelative("dialogue").objectReferenceValue = dialogue;
             so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(npc);
             found++;
         }
+        AssetDatabase.SaveAssets();
         ToolCheck("Ring-Quest mit Broken Sword als Belohnung und eigenem Dialog", found == 1, "found=" + found);
     }
 
@@ -217,17 +218,40 @@ public static partial class AgentSceneTool {
         Debug.Log("[TOOL] DialogueWindow built");
     }
 
-    private static void SetQuestFields(NpcController npc, string npcName, string questId, QuestKind kind, QuestItemObject item, NpcController recipient, int xp, DialogueObject dialogue) {
+    private static void SetQuestFields(NpcController npc, string npcId, string npcName, string questId, QuestKind kind, QuestItemObject item, string recipientId, int xp, DialogueObject dialogue) {
         var so = new SerializedObject(npc);
+        so.FindProperty("npcId").stringValue = npcId; // plan Kartensystem step 5: quests find villagers by id
         so.FindProperty("npcName").stringValue = npcName;
         var quest = so.FindProperty("quest");
         quest.FindPropertyRelative("id").stringValue = questId; // stable id for the GameSession (plan scenes and dungeons, step 3)
         quest.FindPropertyRelative("kind").enumValueIndex = (int)kind;
         quest.FindPropertyRelative("requestedItem").objectReferenceValue = item;
-        quest.FindPropertyRelative("recipient").objectReferenceValue = recipient;
+        quest.FindPropertyRelative("recipientId").stringValue = recipientId;
         quest.FindPropertyRelative("xpReward").intValue = xp;
         quest.FindPropertyRelative("dialogue").objectReferenceValue = dialogue;
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>
+    /// Plan Kartensystem step 5: gives the two villagers of Level1 their npcIds (oswin, fenn) and the traveler's parcel its
+    /// recipientId (oswin), in Level1 itself, and saves. Level1 keeps its hand-placed villagers as the regression scene.
+    /// </summary>
+    public static void SetNpcIdsLevel1() {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var villager = GameObject.Find("Villager").GetComponent<NpcController>();
+        var traveler = GameObject.Find("Traveler").GetComponent<NpcController>();
+        var oswinSo = new SerializedObject(villager);
+        oswinSo.FindProperty("npcId").stringValue = "oswin";
+        oswinSo.ApplyModifiedPropertiesWithoutUndo();
+        var fennSo = new SerializedObject(traveler);
+        fennSo.FindProperty("npcId").stringValue = "fenn";
+        FindQuestProperty(fennSo, "parcel").FindPropertyRelative("recipientId").stringValue = "oswin";
+        fennSo.ApplyModifiedPropertiesWithoutUndo();
+        var problems = NpcController.IdProblems(new[] { villager, traveler });
+        ToolCheck("Level1: Bewohner oswin und fenn, Lieferung löst auf", problems.Count == 0, string.Join("; ", problems));
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");
+        Debug.Log("[TOOL] Level1 villagers have npcIds");
     }
 
     private static void PlaceVillagers() {
@@ -240,7 +264,7 @@ public static partial class AgentSceneTool {
         var parcelDialogue = AssetDatabase.LoadAssetAtPath<DialogueObject>(ParcelDialoguePath);
         if (ring == null || parcel == null || ringDialogue == null || parcelDialogue == null) throw new Exception("Quest content missing");
 
-        SetQuestFields(villager, "Villager", "ring", QuestKind.Fetch, ring, null, 100, ringDialogue);
+        SetQuestFields(villager, "oswin", "Villager", "ring", QuestKind.Fetch, ring, "", 100, ringDialogue);
 
         var ps = villager.GetComponentInChildren<SpriteRenderer>(true).sprite;
         float worldHeight = ps.rect.height / ps.pixelsPerUnit;
@@ -254,7 +278,7 @@ public static partial class AgentSceneTool {
         so.FindProperty("x").intValue = 23;
         so.FindProperty("y").intValue = 12;
         so.ApplyModifiedPropertiesWithoutUndo();
-        SetQuestFields(traveler, "Traveler", "parcel", QuestKind.Deliver, parcel, villager, 50, parcelDialogue);
+        SetQuestFields(traveler, "fenn", "Traveler", "parcel", QuestKind.Deliver, parcel, "oswin", 50, parcelDialogue);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");

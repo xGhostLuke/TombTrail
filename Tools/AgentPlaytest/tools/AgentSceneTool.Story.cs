@@ -12,9 +12,11 @@ using UnityEngine;
 
 // Temporary tool of the agent. Lives outside the repository and is never committed.
 // Plan "TombTrail Tarnwick und erste Story", step 9 (wire the scenes) and the import part of step 10 (PixelLab art).
-// BuildOpenWorldScene calls ImportStoryArt, EnsureStoryVillagers (before the map build, the notes W, M and K name their
-// scene objects) and ApplyStory (after it), so a rebuilt scene gets everything back. ApplyStory also runs alone as
-// SetUpStory, ImportStoryArt as AgentSceneTool.ImportStoryArt. Level1 and Dungeon1 are not touched.
+// Plan "TombTrail Kartensystem", step 5: the five villagers are prefabs under Assets/Prefabs/Npcs (npcId, name, quests,
+// dialogues, shop in the prefab) and spawns of the map (legend V, R, W, M, K); the scene OpenWorld holds none.
+// BuildOpenWorldScene calls ImportStoryArt, EnsureNpcPrefabs (before the legend, which names the prefabs) and ApplyStory
+// (after the map build), so a rebuilt scene gets everything back. ApplyStory also runs alone as SetUpStory, ImportStoryArt
+// as AgentSceneTool.ImportStoryArt. Level1 keeps its two villagers as scene objects (SetNpcIdsLevel1), Dungeon1 has none.
 public static partial class AgentSceneTool {
     private const string CharacterSpriteFolder = "Assets/Sprites/Characters";
     private const string ItemSpriteFolder = "Assets/Sprites/Items";
@@ -33,12 +35,35 @@ public static partial class AgentSceneTool {
         new[] { "Art/PixelLab/Ledger/ledger.png", LedgerSpritePath },
     };
 
-    // Scene object name (= legend label of the note), name in the dialogue window, talk dialogue, merchant id (empty: no shop).
+    // Prefab name (= legend label), name in the dialogue window, talk dialogue, merchant id (empty: no shop).
     private static readonly string[][] StoryVillagers = {
         new[] { "Wenna", "Wenna Rook", "Wenna", "wenna" },
         new[] { "Bram", "Bram Coldwell", "Bram", "" },
         new[] { "Tamsin", "Tamsin Hale", "Tamsin", "" },
     };
+
+    public const string NpcPrefabFolder = "Assets/Prefabs/Npcs";
+
+    // Prefab name (= legend label), npcId, scene object the prefab is made from the first time (the villager and the
+    // traveler of Level1, the new three copy the villager), legend symbol.
+    private static readonly string[][] NpcSpecs = {
+        new[] { "Oswin", "oswin", "Villager", "V" },
+        new[] { "Fenn", "fenn", "Traveler", "R" },
+        new[] { "Wenna", "wenna", "Villager", "W" },
+        new[] { "Bram", "bram", "Villager", "M" },
+        new[] { "Tamsin", "tamsin", "Villager", "K" },
+    };
+
+    public static string NpcPrefabPath(string prefabName) {
+        return NpcPrefabFolder + "/" + prefabName + ".prefab";
+    }
+
+    // The prefab's villager component (the asset itself, SerializedObject changes it in place).
+    private static NpcController NpcAsset(string prefabName) {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NpcPrefabPath(prefabName));
+        if (prefab == null) throw new Exception("Villager prefab missing: " + NpcPrefabPath(prefabName) + ", run BuildOpenWorldScene");
+        return prefab.GetComponent<NpcController>();
+    }
 
     /// <summary>
     /// Imports the story art: the three villagers and the Tallyman to Assets/Sprites/Characters/, the ledger to
@@ -76,7 +101,8 @@ public static partial class AgentSceneTool {
     /// </summary>
     public static void SetUpStory() {
         var scene = EditorSceneManager.OpenScene(OpenWorldScenePath);
-        EnsureStoryVillagers();
+        EnsureNpcPrefabs();
+        RemoveSceneVillagers();
         ApplyStory();
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new Exception("Save failed");
@@ -94,41 +120,76 @@ public static partial class AgentSceneTool {
         OverviewSnap("story_village_zoom4.png", centre, 1080f / 256f);
     }
 
-    // Creates the scene objects of Wenna, Bram and Tamsin as copies of the villager (same tile fields, window references
-    // and sprite child) if they are missing. The map build moves them onto their notes (W, M, K); here only the setup.
-    private static void EnsureStoryVillagers() {
-        var template = GameObject.Find("Villager");
-        if (template == null) throw new Exception("Villager not found");
-        foreach (string[] spec in StoryVillagers) {
-            var found = GameObject.Find(spec[0]);
-            if (found == null) {
-                found = UnityEngine.Object.Instantiate(template, template.transform.parent);
-                found.name = spec[0];
+    // Makes the five villager prefabs if one is missing: a copy of the scene object (the villager and traveler of Level1, or
+    // the objects of an OpenWorld from before step 5) without its scene reference, with npcId and, for the new three, their
+    // sprite. Existing prefabs stay (GUIDs); ApplyStory brings their values to the state of the story.
+    private static void EnsureNpcPrefabs() {
+        if (!AssetDatabase.IsValidFolder(NpcPrefabFolder)) AssetDatabase.CreateFolder("Assets/Prefabs", "Npcs");
+        foreach (string[] spec in NpcSpecs) {
+            string path = NpcPrefabPath(spec[0]);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) continue;
+            GameObject source = GameObject.Find(spec[0]);
+            if (source == null) source = GameObject.Find(spec[2]);
+            if (source == null) throw new Exception("No scene object " + spec[0] + " or " + spec[2] + " to make the prefab " + path + " from");
+            var copy = UnityEngine.Object.Instantiate(source);
+            copy.name = spec[0];
+            var so = new SerializedObject(copy.GetComponent<NpcController>());
+            so.FindProperty("gameController").objectReferenceValue = null; // a prefab holds no scene object; Awake looks it up
+            so.FindProperty("npcId").stringValue = spec[1];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (StoryVillagers.Any(v => v[0] == spec[0])) {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(CharacterSpriteFolder + "/" + spec[0] + ".png");
+                if (sprite == null) throw new Exception("Sprite missing, run ImportStoryArt: " + spec[0]);
+                copy.GetComponentInChildren<SpriteRenderer>(true).sprite = sprite;
             }
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(CharacterSpriteFolder + "/" + spec[0] + ".png");
-            if (sprite == null) throw new Exception("Sprite missing, run ImportStoryArt: " + spec[0]);
-            found.GetComponentInChildren<SpriteRenderer>(true).sprite = sprite;
-            ConfigureTalker(found.GetComponent<NpcController>(), spec[1], spec[2], spec[3]);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(copy, path);
+            UnityEngine.Object.DestroyImmediate(copy);
+            if (prefab == null) throw new Exception("Prefab not saved: " + path);
+            Debug.Log("[TOOL] Villager prefab created: " + path);
         }
     }
 
+    // The scene holds no villagers since step 5: they are spawns of the map. Removes the objects of the open scene.
+    private static void RemoveSceneVillagers() {
+        int removed = 0;
+        foreach (var npc in UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            UnityEngine.Object.DestroyImmediate(npc.gameObject);
+            removed++;
+        }
+        Debug.Log("[TOOL] removed " + removed + " villager objects from the scene");
+    }
+
     private static void ApplyStory() {
-        var oswin = GameObject.Find("Villager").GetComponent<NpcController>();
-        var fenn = GameObject.Find("Traveler").GetComponent<NpcController>();
-        foreach (string[] spec in StoryVillagers) ConfigureTalker(GameObject.Find(spec[0]).GetComponent<NpcController>(), spec[1], spec[2], spec[3]);
+        var oswin = NpcAsset("Oswin");
+        var fenn = NpcAsset("Fenn");
+        foreach (string[] spec in NpcSpecs) {
+            var so = new SerializedObject(NpcAsset(spec[0]));
+            so.FindProperty("npcId").stringValue = spec[1];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        foreach (string[] spec in StoryVillagers) ConfigureTalker(NpcAsset(spec[0]), spec[1], spec[2], spec[3]);
         SetUpOswin(oswin);
 
         var fennSo = new SerializedObject(fenn);
         fennSo.FindProperty("npcName").stringValue = "Fenn";
         fennSo.FindProperty("ledgerDialogue").objectReferenceValue = LoadStoryDialogue("LedgerFenn");
+        var parcel = FindQuestProperty(fennSo, "parcel");
+        if (parcel == null) throw new Exception("Fenn has no quest 'parcel'");
+        parcel.FindPropertyRelative("recipientId").stringValue = "oswin"; // the parcel goes to Oswin, found by id
         fennSo.ApplyModifiedPropertiesWithoutUndo();
+        foreach (string[] spec in NpcSpecs) EditorUtility.SetDirty(NpcAsset(spec[0]));
+        AssetDatabase.SaveAssets();
 
         WireCanvas();
 
         ToolCheck("Oswin heißt Oswin Tallow, Aufträge [seam, ring]", NpcName(oswin) == "Oswin Tallow" && QuestIds(oswin) == "seam,ring", NpcName(oswin) + " " + QuestIds(oswin));
-        ToolCheck("Fenn heißt Fenn, Fragedialog LedgerFenn", NpcName(fenn) == "Fenn" && new SerializedObject(fenn).FindProperty("ledgerDialogue").objectReferenceValue != null);
-        var names = UnityEngine.Object.FindObjectsByType<NpcController>(FindObjectsInactive.Include).Select(NpcName).OrderBy(n => n).ToArray();
-        ToolCheck("Fünf Bewohner in der Szene", names.SequenceEqual(new[] { "Bram Coldwell", "Fenn", "Oswin Tallow", "Tamsin Hale", "Wenna Rook" }), string.Join(", ", names));
+        ToolCheck("Fenn heißt Fenn, Fragedialog LedgerFenn, Lieferung an oswin", NpcName(fenn) == "Fenn" && new SerializedObject(fenn).FindProperty("ledgerDialogue").objectReferenceValue != null
+            && FindQuestProperty(new SerializedObject(fenn), "parcel").FindPropertyRelative("recipientId").stringValue == "oswin");
+        var names = NpcSpecs.Select(spec => NpcName(NpcAsset(spec[0]))).OrderBy(n => n).ToArray();
+        ToolCheck("Fünf Bewohner als Prefabs", names.SequenceEqual(new[] { "Bram Coldwell", "Fenn", "Oswin Tallow", "Tamsin Hale", "Wenna Rook" }), string.Join(", ", names));
+        var ids = NpcSpecs.Select(spec => NpcAsset(spec[0]).NpcId).ToArray();
+        ToolCheck("Jede npcId gesetzt und einmalig", ids.SequenceEqual(NpcSpecs.Select(spec => spec[1])) && ids.Distinct().Count() == 5, string.Join(", ", ids));
+        ToolCheck("Prefabs ohne Szenenverweis (gameController leer)", NpcSpecs.All(spec => new SerializedObject(NpcAsset(spec[0])).FindProperty("gameController").objectReferenceValue == null));
     }
 
     private static string NpcName(NpcController npc) {
@@ -169,7 +230,7 @@ public static partial class AgentSceneTool {
         quest.FindPropertyRelative("kind").enumValueIndex = (int)kind;
         quest.FindPropertyRelative("state").enumValueIndex = (int)QuestState.Open;
         quest.FindPropertyRelative("requestedItem").objectReferenceValue = item;
-        quest.FindPropertyRelative("recipient").objectReferenceValue = null;
+        quest.FindPropertyRelative("recipientId").stringValue = "";
         quest.FindPropertyRelative("xpReward").intValue = xp;
         quest.FindPropertyRelative("markReward").intValue = marks;
         quest.FindPropertyRelative("itemReward").objectReferenceValue = reward;
