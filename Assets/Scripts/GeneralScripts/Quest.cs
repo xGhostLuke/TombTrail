@@ -31,8 +31,9 @@ public class Quest {
     public QuestState state = QuestState.Open;
     [Tooltip("Fetch: what the player has to bring. Deliver: the parcel handed over on accepting.")]
     public QuestItemObject requestedItem;
-    [Tooltip("Deliver only: the villager who takes the parcel and pays the reward.")]
-    public NpcController recipient;
+    [Tooltip("Deliver only: the npcId of the villager who takes the parcel and pays the reward. Found by id, so the "
+        + "recipient may live in another scene object, prefab or region.")]
+    public string recipientId;
     public int xpReward = 100;
     [Tooltip("Marks the player gets on completing the quest. 0: none, as before.")]
     [Min(0)] public int markReward;

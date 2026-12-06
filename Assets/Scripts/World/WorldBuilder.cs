@@ -40,6 +40,10 @@ public class WorldBuilder : MonoBehaviour {
         public List<string> moved = new List<string>();
         // Notes without exactly one scene object of that name.
         public List<string> missing = new List<string>();
+        // npcIds of the villagers of the level (spawns and scene objects), in text order.
+        public List<string> npcs = new List<string>();
+        // Doubled or empty npcIds, deliveries to nobody (NpcController.IdProblems). Also logged as errors.
+        public List<string> problems = new List<string>();
         public WangCorners.Stats wang;
         public double milliseconds;
 
@@ -47,6 +51,8 @@ public class WorldBuilder : MonoBehaviour {
             string text = level + ": " + width + "x" + height + ", " + regions + " region(s), " + chunks + " chunks, " + spawns + " spawns";
             if (notes.Count > 0) text += ", notes: " + string.Join(", ", notes);
             if (missing.Count > 0) text += ", not in the scene: " + string.Join(", ", missing);
+            if (npcs.Count > 0) text += ", npcs: " + string.Join(", ", npcs);
+            if (problems.Count > 0) text += ", PROBLEMS: " + string.Join("; ", problems);
             if (wang != null) text += ", " + wang;
             return text + ", " + milliseconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " ms";
         }
@@ -130,6 +136,7 @@ public class WorldBuilder : MonoBehaviour {
             }
         }
         root.gameObject.SetActive(wasActive);
+        CheckVillagers(report);
 
         Camera camera = Camera.main;
         if (camera != null) {
@@ -140,6 +147,22 @@ public class WorldBuilder : MonoBehaviour {
         LastReport = report;
         Debug.Log("[WorldBuilder] Built " + report, this);
         return report;
+    }
+
+    /// <summary>
+    /// Villagers are found by their npcId (plan "TombTrail Kartensystem", step 5): every id exists exactly once in the level and
+    /// every delivery goes to an id that exists. A violation is a content error, logged but the level still builds.
+    /// </summary>
+    private void CheckVillagers(Report report) {
+        // The spawn root may be inactive and the figures have not woken up yet: look at the objects of the scene itself.
+        List<NpcController> villagers = gameObject.scene.GetRootGameObjects()
+            .SelectMany(r => r.GetComponentsInChildren<NpcController>(true))
+            .ToList();
+        report.npcs.AddRange(villagers.Select(v => v.NpcId));
+        report.problems.AddRange(NpcController.IdProblems(villagers));
+        foreach (string problem in report.problems) {
+            Debug.LogError("[WorldBuilder] " + problem, this);
+        }
     }
 
     /// <summary>Name of a spawn: prefab name and world tile, for example "RingBat (25,42)".</summary>

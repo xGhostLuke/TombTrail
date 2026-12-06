@@ -8779,6 +8779,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcController
   gameController: {fileID: 1841956867}
+  npcId: oswin
   x: 5
   y: 4
   npcName: Villager
@@ -8787,7 +8788,7 @@ MonoBehaviour:
     kind: 0
     state: 0
     requestedItem: {fileID: 11400000, guid: b1ec0d85cbeda7b4e8a59409e2fe588c, type: 2}
-    recipient: {fileID: 0}
+    recipientId: 
     xpReward: 100
     markReward: 0
     itemReward: {fileID: 0}
@@ -8843,6 +8844,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NpcController
   gameController: {fileID: 1841956867}
+  npcId: fenn
   x: 23
   y: 12
   npcName: Traveler
@@ -8851,7 +8853,7 @@ MonoBehaviour:
     kind: 1
     state: 0
     requestedItem: {fileID: 11400000, guid: a2b47592efb9bc245bfcaab9173f5206, type: 2}
-    recipient: {fileID: 1161268595}
+    recipientId: oswin
     xpReward: 50
     markReward: 0
     itemReward: {fileID: 0}
@@ -13852,7 +13854,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   playerController: {fileID: 0}
-  enemyList: []
   infoTab: {fileID: 0}
   dialogueWindow: {fileID: 277845490}
   tradeWindow: {fileID: 0}

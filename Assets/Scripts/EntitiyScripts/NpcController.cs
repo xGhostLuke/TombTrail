@@ -12,7 +12,11 @@ using UnityEngine.InputSystem;
 /// (Fenn) and a shop (Wenna).
 /// </summary>
 public class NpcController : MonoBehaviour {
+    // Empty in a prefab (a prefab holds no scene object); Awake looks it up then.
     [SerializeField] private GameController gameController;
+    [Tooltip("Stable id of this villager, e.g. \"oswin\". Quests, dialogues, shops and the story find the villager by it, "
+        + "in every scene and region. Unique in the level; never derive it from object names and do not rename it in a running game.")]
+    [SerializeField] private string npcId;
     // World tile (WorldPos). The scenes store the old tile index here; Awake turns it into the world tile once.
     [SerializeField] private int x, y;
     [SerializeField] private string npcName = "Villager";
@@ -29,11 +33,45 @@ public class NpcController : MonoBehaviour {
     [Tooltip("What this villager sells.")]
     [SerializeField] private MerchantStock stock;
 
+    // Active villagers by id. A villager built by the WorldBuilder wakes up after the builder, so it registers itself here.
+    private static readonly List<NpcController> active = new List<NpcController>();
+
+    /// <summary>The stable id of this villager (empty for a villager made by hand without one).</summary>
+    public string NpcId => npcId;
+
+    /// <summary>Every active villager.</summary>
+    public static IReadOnlyList<NpcController> Active => active;
+
+    /// <summary>The active villager with this id, or null. An empty id finds nobody.</summary>
+    public static NpcController Find(string id) {
+        if (string.IsNullOrEmpty(id)) {
+            return null;
+        }
+        active.RemoveAll(npc => npc == null);
+        return active.Find(npc => npc.npcId == id);
+    }
+
+    private void OnEnable() {
+        if (!active.Contains(this)) {
+            active.Add(this);
+        }
+    }
+
+    private void OnDisable() {
+        active.Remove(this);
+    }
+
     private void Awake() {
         // Old tile index of the scene -> world tile. A villager added by code gets x, y set after this.
         GameObject game = GameObject.FindGameObjectWithTag("GameController");
         if (game != null) {
-            Vector2Int tile = game.GetComponent<GameController>().SceneIndexToWorld(x, y);
+            GameController controller = game.GetComponent<GameController>();
+            // A spawned villager comes from a prefab and has no scene reference. Only the object is needed here,
+            // the GameController may not have woken up yet (the WorldBuilder runs first).
+            if (gameController == null) {
+                gameController = controller;
+            }
+            Vector2Int tile = controller.SceneIndexToWorld(x, y);
             x = tile.x;
             y = tile.y;
         }
@@ -87,8 +125,8 @@ public class NpcController : MonoBehaviour {
     // Unity calls this on every change in the Inspector, so a broken setup shows up before playing.
     private void OnValidate() {
         foreach (Quest own in AllQuests()) {
-            if (own.kind == QuestKind.Deliver && own.recipient == null) {
-                Debug.LogError(name + ": a delivery needs a recipient.", this);
+            if (own.kind == QuestKind.Deliver && string.IsNullOrEmpty(own.recipientId)) {
+                Debug.LogError(name + ": a delivery needs a recipientId.", this);
             }
             foreach (string node in own.RequiredNodes()) {
                 if (own.dialogue.FindNode(node) == null) {
@@ -150,12 +188,47 @@ public class NpcController : MonoBehaviour {
             if (other == this || other.gameObject.scene != gameObject.scene) {
                 continue;
             }
+            if (!string.IsNullOrEmpty(npcId) && other.npcId == npcId) {
+                Debug.LogError(name + ": npcId '" + npcId + "' is also used by " + other.name + ".", this);
+            }
             foreach (Quest theirs in other.AllQuests()) {
                 if (ids.Contains(theirs.id)) {
                     Debug.LogError(name + ": quest id '" + theirs.id + "' is also used by " + other.name + ".", this);
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// What is wrong with the ids of these villagers: an empty or doubled npcId, a delivery without a recipient or to
+    /// somebody who is not among them. Empty if everything resolves. Used by the WorldBuilder and the playtest.
+    /// </summary>
+    public static List<string> IdProblems(IEnumerable<NpcController> npcs) {
+        List<NpcController> all = new List<NpcController>(npcs);
+        List<string> problems = new List<string>();
+        foreach (NpcController npc in all) {
+            if (string.IsNullOrEmpty(npc.npcId)) {
+                problems.Add(npc.name + " has no npcId");
+                continue;
+            }
+            NpcController first = all.Find(other => other.npcId == npc.npcId);
+            if (first != npc) {
+                problems.Add("npcId '" + npc.npcId + "' is used by " + first.name + " and " + npc.name);
+            }
+        }
+        foreach (NpcController npc in all) {
+            foreach (Quest own in npc.AllQuests()) {
+                if (own.kind != QuestKind.Deliver) {
+                    continue;
+                }
+                if (string.IsNullOrEmpty(own.recipientId)) {
+                    problems.Add(npc.name + ": delivery '" + own.id + "' has no recipientId");
+                } else if (!all.Exists(other => other.npcId == own.recipientId)) {
+                    problems.Add(npc.name + ": delivery '" + own.id + "' goes to '" + own.recipientId + "', nobody has that npcId");
+                }
+            }
+        }
+        return problems;
     }
 
     private bool PlayerCanTalk() {
@@ -247,9 +320,12 @@ public class NpcController : MonoBehaviour {
     /// A dropped parcel does not count, the player has to pick it up again.
     /// </summary>
     private Quest FindDeliveryForMe() {
-        foreach (NpcController npc in FindObjectsByType<NpcController>()) {
+        if (string.IsNullOrEmpty(npcId)) {
+            return null;
+        }
+        foreach (NpcController npc in active) {
             foreach (Quest other in npc.AllQuests()) {
-                if (other.kind == QuestKind.Deliver && other.recipient == this
+                if (other.kind == QuestKind.Deliver && other.recipientId == npcId
                     && other.state == QuestState.Accepted && Carried(other) != null) {
                     return other;
                 }
