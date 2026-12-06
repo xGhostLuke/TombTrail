@@ -221,6 +221,8 @@ nicht Prompt-Text. `create_character` hat keinen Seed: Eine Serie hält den Look
 bei Pro Flash oder das abgenommene Südbild als v3-Referenz). 4 Richtungen gibt es nur bei v3 mit eigener Referenz oder
 im Standardmodus, Pro Flash liefert immer 8.
 
+Welche Teile des Stilpakets (Anker, Textbausteine, Rampen) jedes Werkzeug bekommt: siehe 8.6.
+
 ### 8.2 Ablauf
 
 1. Luke richtet den MCP ein: `claude mcp add -s user -t http pixellab https://api.pixellab.ai/mcp -H "Authorization:
@@ -275,6 +277,8 @@ Farbzahl, Rahmen und Kachelung per Skript und meldet, was offen bleibt.
 
 ### 8.5 Prompt-Vorlage (Englisch)
 
+Die festen Textbausteine (CORE, FIGURE, ITEM), Anker und die Checkliste je Aufruf stehen in 8.6; diese Vorlage zeigt die Parameter je Bildart.
+
 ```
 tool: create_topdown_tileset mode=standard (two terrains) | create_image_pixflux | create_character mode=v3 |
       create_character_pro_flash
@@ -311,6 +315,90 @@ Beispiele:
 - Skelett: `create_character` mode v3, `size` 32, `view` high top-down, 8 Richtungen, „a brittle skeleton warrior with a
   rusted blade, hollow eye sockets, stocky, about four heads tall, idle pose, 1 px dark outline“ (Hexwerte im Text sind
   nur Hinweis); `reduce_colors` erst nach der Palettenentscheidung, also 2 Generierungen.
+
+### 8.6 Stilpaket (feste Beigabe zu jedem Erzeugungsaufruf)
+
+Das Stilpaket bündelt, was dieser Datei nach 1 bis 4 und 8.1 bis 8.5 ohnehin gilt, und ergänzt vier Ankerbilder, feste
+Textbausteine, eine Werkzeug-Tabelle und eine Checkliste. Damit sieht jede neue Grafik aus wie die abgenommenen. Es gilt
+für **Neues**; der Bestand (Bram, Tamsin, Wenna, Tallyman, Traveler, Skeleton) bleibt, wie er ist (Entscheidung Luke
+2026-12-06: die Palette gilt für Neues). Ablage und Prüfskript: `Art/StylePack/` (siehe dortige `README.md`).
+
+#### Inhalt
+
+| Teil | Quelle | Ort |
+|---|---|---|
+| Richtung, Winkel, Raster, Umriss, Alpha | Abschnitte 1, 2, 4 | bleibt dort |
+| Palette, 50 Farben | `Art/Palette.png` | zusätzlich `Art/StylePack/palette_hex.json` (Array mit 50 Hexwerten, für den Parameter `palette`; das Skript prüft, dass beide gleich sind) |
+| Materialrampen | `Art/Ramps/*.png` (7 Stück) | bleiben dort; Rampen für Gegenstände (höchstens 16 Farben) kommen mit der Serie dazu |
+| Ankerbilder | siehe unten | `Art/StylePack/Anchors/` |
+| Textbausteine, Werkzeug-Tabelle, Checkliste | dieser Abschnitt | hier |
+| Ablauf, Kosten, Prompt-Vorlage | 8.2, 8.3, 8.5 | bleiben dort |
+
+#### Ankerbilder (als `style_image`)
+
+Luke hat die PixelLab-Grafik am 2026-12-02 im Editor gespielt („Test lief sehr gut, alle Grafiken gut“); die Anker sind
+daraus gewählt. Alle vier liegen als Kopie in `Art/StylePack/Anchors/` (Originale unter `Art/PixelLab/` und
+`Assets/Sprites/Items/` bleiben unberührt).
+
+| Anker | Datei | Quelle | Warum |
+|---|---|---|---|
+| **A1 Figur warm** | `A1_FigureWarm.png` (32×32) | `Art/PixelLab/Bram/rotations/south.png` (Char-ID `38da00d4-3813-447c-8e28-9f9423f50dd0`), per `reduce_colors` auf die Palette gebracht | gedrungen, vier Köpfe, kräftiger Umriss, warme Haut und Leder; dem Ritter am nächsten |
+| **A2 Figur kühl** | `A2_FigureCool.png` (32×32) | `Art/PixelLab/Skeleton/rotations/south.png` (Char-ID `0eac39c5-0125-4f75-bc16-e80a3274a688`), per `reduce_colors` auf die Palette gebracht | Stahl, Knochen, entsättigt; für Gegner und die Rüstung des Ritters |
+| **A3 Gegenstand klein** | `A3_ItemSmall.png` (32×32) | `Assets/Sprites/Items/Ledger.png` (asset `038a6f06-19af-566f-9e07-6a152f3c4bd1`) | 10 Farben, 100 % Palette, Umriss und Lichtkante, ein Violett-Akzent |
+| **A4 Gegenstand lang** | `A4_ItemLong.png` (32×64) | `Assets/Sprites/Items/GuardianBlade.png` (asset `a22186ee-1db3-53cf-b482-4bae6cb530a5`) | 8 Farben, Metall mit Lichtkante; nur für Leinwände ab 32×64 |
+
+Reserve für 32×32-Icons: `Assets/Sprites/Abilities/Brace.png` (asset `2df77817-b712-55b7-a4a1-bdc1f9b6be18`).
+Ein `style_image` muss **in** die Ausgabeleinwand passen, ein größeres wird abgelehnt: A4 (32×64) geht nicht für 32×32.
+`create_character_pro_flash` und `create_object_pro_flash` nehmen **ein** `style_image`; `create_image_pro_from_style`
+nimmt 1 bis 4, die größte Seite bestimmt die quadratische Leinwand (nur 32×32-Anker halten sie bei 32). Ein neues Bild
+wird nur nach Lukes Ja Ankerbild.
+
+#### Textbausteine (Englisch)
+
+```
+CORE   = "dark fantasy dungeon crawler, muted earthy colours, light from the top left, crisp pixels,
+          three to four tones on the main material, 1 px dark outline, no gradients, no dithering,
+          hard transparent edges"
+FIGURE = "{subject}, stocky, about four heads tall, idle pose, empty hands unless stated, " + CORE
+ITEM   = "game item icon of {subject}, centred in the frame, nothing else, no hands, no figure,
+          no ground shadow, " + CORE
+```
+
+Regeln: Das Motiv steht vorn, kurz (ein Satz). Winkel, Größe, Umriss und Palette sind **Parameter**, nicht Text (8.1).
+Die Verbote aus `WRITING.md` gelten auch für Beschreibungen (kein „hero“, „adventurer“; der Spieler ist *pledged
+knight*). Kinder kommen nicht vor.
+
+#### Welches Werkzeug bekommt was
+
+| Werkzeug | Textbaustein | Palette | Stilanker | Standard-Parameter | Kosten bei 32 px |
+|---|---|---|---|---|---|
+| `create_character_pro_flash` | FIGURE | `palette` = 50 Hex (`palette_hex.json`), `max_colors` 16 | `style_image` A1 (Bewohner, Spieler) oder A2 (Gegner) | 32×32, `view` high top-down, `template_id` mannequin, 8 Richtungen | 6 |
+| `create_object_pro_flash` | ITEM | `palette` = Rampe, höchstens 16 Farben | `style_image` A3 (32×32) oder A4 (ab 32×64) | `n_directions` 1, `view` side (aufrecht) oder high top-down (flach) | 5 |
+| `create_character` v3 | FIGURE | keine; danach `reduce_colors` | keiner (nur für eine neue Fassung derselben Figur: deren Südbild als Referenz, nicht für neue Figuren) | `size` 32, 8 Richtungen, `outline` single color black outline | 2 (+0,1) |
+| `create_image_pixflux` | ITEM | `color_image` = Rampe, höchstens 16 Farben | keiner (`init_image` nur für Böden) | 32×32 oder 32×64, `no_background` true, `outline` single color black outline, `view` wie oben | 1 |
+| `create_image_pro_from_style` | ITEM als `style_description` | `palette` = Rampe | `style_images` A3 und Brace (beide 32×32, höchstens 4) | `no_background` true | 10 für 64 Kandidaten, nur für ganze Serien gleicher Art |
+| `create_topdown_tileset` standard, `create_tiles_pro` | wie 8.5 | Pro: `palette` | keiner | unverändert | 1 / 10 bis 15 |
+| `reduce_colors`, `correct_pixelart` | – | `palette_image` = `Art/Palette.png` oder Rampe | – | zusammen höchstens 512×512 je Aufruf | 0,1 |
+
+Bei Gegenständen nie die volle 50er-Palette als Farbvorgabe: Mit ihr scheiterte das Brace-Icon (Figur statt Schild,
+verrauscht; `Art/PixelLab/Icon_Brace/metadata.json`). Immer eine Rampe mit höchstens 16 Farben.
+
+#### Checkliste je Aufruf
+
+1. `get_balance` (kostenlos), Kosten des Aufrufs gegen den Stand halten.
+2. Bildart in der Tabelle oben suchen, Werkzeug und Zeile übernehmen.
+3. Textbaustein füllen (Motiv ein Satz, Englisch, ohne Verbotswörter).
+4. Rampe wählen: aus `Art/Ramps/` oder höchstens 16 Farben aus `palette_hex.json`; bei Gegenständen nie die volle Palette.
+5. Anker anhängen, Passung prüfen (Anker höchstens so groß wie die Leinwand); Referenzbild per URL oder `get_upload_url`
+   (kostenlos), nie als großes Base64.
+6. Werkzeug, **alle** Parameter, Beschreibung und Kosten (mit Nachbearbeitung) an Luke; erzeugen erst nach seinem Ja
+   (8.2 Punkt 3, ab 10 Generierungen ausdrückliche Kostenbestätigung).
+7. Nach dem Download per Skript prüfen: `python -I Art/StylePack/check_stylepack.py --image <Datei>` (Alpha nur 0 oder 255,
+   mindestens 95 % der Pixel auf der Palette, sonst `reduce_colors`; Gegenstände höchstens 16 Farben, Figuren höchstens
+   24 prüft man an der ausgegebenen Farbzahl); Kontaktblatt mit Zoom 6 neben dem Anker:
+   `python -I Art/StylePack/check_stylepack.py --sheet <aus.png> <Anker> <neu> --zoom 6`.
+8. `PROMPT.txt` in `Art/PixelLab/<Name>/` (Format wie bei `Ledger`: Werkzeug, Datum, IDs, Parameter, Prompt, Kosten).
+9. Import erst nach Lukes Abnahme (6, 8.4).
 
 ## 9. Entscheidungen (Luke entscheidet, Empfehlung steht jeweils zuerst)
 
