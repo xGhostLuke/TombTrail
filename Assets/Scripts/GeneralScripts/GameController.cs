@@ -82,13 +82,27 @@ public class GameController : MonoBehaviour {
         if (string.IsNullOrEmpty(GameSession.Run.startScene)) {
             GameSession.Run.startScene = gameObject.scene.name;
         }
+
+        // A scene built at runtime from text (WorldBuilder, plan "TombTrail Kartensystem" step 4) hands over its map already
+        // here: the WorldBuilder created the spawns in its Awake, and Unity may start them before this Start.
+        if (WorldBuilder.BuildsSceneOf(gameObject)) {
+            TakeOverWorld(WorldBuilder.Current.World);
+        }
     }
 
     private void Start() {
         currentTurnOwner = TurnOwner.Player;
         roundNumber = 1;
         isGameOver = false;
-        World = TilemapWorldAdapter.Build(wallTilemap);
+        // A scene built in the editor (Level1, Dungeon1) is read from its tilemaps.
+        if (World == null) {
+            TakeOverWorld(TilemapWorldAdapter.Build(wallTilemap));
+        }
+    }
+
+    /// <summary>The map of this scene, its exits and its enemies (registered in scene order = turn order).</summary>
+    private void TakeOverWorld(WorldMap world) {
+        World = world;
         mapSizeX = World.Bounds.width;
         mapSizeY = World.Bounds.height;
         sceneExits = FindObjectsByType<SceneExit>();
@@ -257,10 +271,14 @@ public class GameController : MonoBehaviour {
     }
 
     /// <summary>
-    /// The world tile of an old tile index: the x and y fields that figures and exits carry in today's scenes
-    /// (<see cref="TilemapWorldAdapter.FromSceneIndex"/>). Works from Awake on, before <see cref="World"/> exists.
+    /// The world tile of an old tile index: the x and y fields that figures and exits carry in the scenes built in the
+    /// editor (<see cref="TilemapWorldAdapter.FromSceneIndex"/>). Works from Awake on, before <see cref="World"/> exists.
+    /// In a scene built at runtime (<see cref="WorldBuilder"/>) the fields are world tiles already: returned unchanged.
     /// </summary>
     public Vector2Int SceneIndexToWorld(int x, int y) {
+        if (WorldBuilder.BuildsSceneOf(gameObject)) {
+            return new Vector2Int(x, y);
+        }
         if (wallTilemap == null) {
             wallTilemap = GameObject.FindGameObjectWithTag("Walls").GetComponent<Tilemap>();
         }

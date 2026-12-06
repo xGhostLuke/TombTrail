@@ -6,11 +6,13 @@ using Scripts;
 using UnityEngine;
 
 /// <summary>
-/// The tiles of a chunk and the register of the enemies standing in it. A place without a tile (outside the map,
-/// or not filled yet) is null. Later steps add the terrain symbols and the chunk state here.
+/// The tiles of a chunk, their terrain symbols and the register of the enemies standing in it. A place without a tile
+/// (outside the map, or not filled yet) is null. Later steps add the chunk state here.
 /// </summary>
 public sealed class WorldChunk {
     private readonly Tiles[] tiles = new Tiles[ChunkCoord.Size * ChunkCoord.Size];
+    // Terrain symbol of the legend per tile (runtime build from text, step 4); '\0' where unknown (tilemap adapter).
+    private readonly char[] symbols = new char[ChunkCoord.Size * ChunkCoord.Size];
     private readonly List<EnemyController> enemies = new List<EnemyController>();
 
     public WorldChunk(ChunkCoord coord) {
@@ -40,6 +42,15 @@ public sealed class WorldChunk {
         return tiles[local.y * ChunkCoord.Size + local.x];
     }
 
+    /// <summary>The terrain symbol of the text map at this place, or '\0' if the chunk came from a tilemap.</summary>
+    public char GetSymbol(Vector2Int local) {
+        return symbols[local.y * ChunkCoord.Size + local.x];
+    }
+
+    public void SetSymbol(Vector2Int local, char symbol) {
+        symbols[local.y * ChunkCoord.Size + local.x] = symbol;
+    }
+
     public void Set(Vector2Int local, Tiles tile) {
         int i = local.y * ChunkCoord.Size + local.x;
         if (tiles[i] == null && tile != null) TileCount++;
@@ -51,8 +62,8 @@ public sealed class WorldChunk {
 /// <summary>
 /// The world of a scene as tiles in chunks (plan "TombTrail Kartensystem", step 2). No MonoBehaviour: the
 /// GameController owns it. All coordinates are <see cref="WorldPos"/>. A tile that does not exist (outside the map,
-/// in a chunk that is not loaded) counts as an obstacle. For now it is filled from the tilemaps of the scene
-/// (<see cref="TilemapWorldAdapter"/>); the runtime build from text maps (step 4) fills it chunk by chunk.
+/// in a chunk that is not loaded) counts as an obstacle. Filled by the runtime build from text maps
+/// (<see cref="WorldBuilder"/>, step 4) or, in scenes built in the editor, from their tilemaps (<see cref="TilemapWorldAdapter"/>).
 /// </summary>
 public sealed class WorldMap {
     private readonly Dictionary<ChunkCoord, WorldChunk> chunks = new Dictionary<ChunkCoord, WorldChunk>();
@@ -104,6 +115,18 @@ public sealed class WorldMap {
     /// <summary>True if the tile exists and nothing stands on it.</summary>
     public bool IsWalkable(WorldPos p) {
         return GetValue(p) == TileValue.Empty;
+    }
+
+    /// <summary>The terrain symbol of the tile (runtime build from text), or '\0' where there is none.</summary>
+    public char GetSymbol(WorldPos p) {
+        WorldChunk chunk = GetChunk(p.Chunk);
+        return chunk != null ? chunk.GetSymbol(p.Local) : '\0';
+    }
+
+    /// <summary>Puts a tile with its terrain symbol into the world (runtime build from text).</summary>
+    public void SetTile(WorldPos p, Tiles tile, char symbol) {
+        SetTile(p, tile);
+        GetChunk(p.Chunk).SetSymbol(p.Local, symbol);
     }
 
     /// <summary>Puts a tile into the world; creates its chunk if needed and widens <see cref="Bounds"/>.</summary>

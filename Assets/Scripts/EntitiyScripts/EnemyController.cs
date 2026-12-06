@@ -77,6 +77,9 @@ public class EnemyController : EntityController {
     }
 
     private void Start() {
+        // Again here: a spawn of the runtime build (WorldBuilder, execution order -30) wakes up before the GameController
+        // has its info tab, so the Awake above may have read null.
+        infoTab = gameController.infoTab;
         type = TileValue.Enemy;
         gameController.SetTile(x, y, type);
         UpdatePosition(x, y);

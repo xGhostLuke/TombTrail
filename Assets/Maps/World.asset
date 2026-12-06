@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d0d0c69fc60ee94e9089ae2233fca26, type: 3}
+  m_Name: World
+  m_EditorClassIdentifier: Assembly-CSharp::WorldDefinition
+  levels:
+  - name: Test
+    legend: {fileID: 11400000, guid: d1f97d55975e06f428e1dc6161c3492f, type: 2}
+    fill: '#'
+    regions:
+    - name: OpenWorld
+      map: {fileID: 4900000, guid: 62a257d3f4449524fb97868b524f6363, type: 3}
+      chunkOrigin: {x: 0, y: 0}
