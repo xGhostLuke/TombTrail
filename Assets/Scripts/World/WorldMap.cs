@@ -90,6 +90,22 @@ public sealed class WorldMap {
         return null;
     }
 
+    /// <summary>
+    /// Fills <paramref name="into"/> (cleared first) with the existing chunks of the square of
+    /// (2·<paramref name="radius"/> + 1)² chunks around <paramref name="center"/>, row by row from the north-west.
+    /// Chunks without a tile are left out.
+    /// </summary>
+    public void ChunksAround(ChunkCoord center, int radius, List<WorldChunk> into) {
+        into.Clear();
+        for (int cy = center.y - radius; cy <= center.y + radius; cy++) {
+            for (int cx = center.x - radius; cx <= center.x + radius; cx++) {
+                if (chunks.TryGetValue(new ChunkCoord(cx, cy), out WorldChunk chunk)) {
+                    into.Add(chunk);
+                }
+            }
+        }
+    }
+
     /// <summary>True if the tile exists.</summary>
     public bool Contains(WorldPos p) {
         return GetTile(p) != null;

@@ -45,6 +45,7 @@ public partial class AgentPlaytest {
         AddWindowSteps(d); // AgentPlaytest.Window.cs (plan Kartensystem, step 3): KS3, only with filter KS3 (RunWindow)
         AddRuntimeBuildSteps(d); // AgentPlaytest.RuntimeBuild.cs (plan Kartensystem, step 4): KS4, only with filter KS4 (RunRuntimeBuild)
         AddNpcIdSteps(d); // AgentPlaytest.NpcIds.cs (plan Kartensystem, step 5): KS5, only with filter KS5 (RunNpcIds)
+        AddActiveChunkSteps(d); // AgentPlaytest.ActiveChunks.cs (plan Kartensystem, step 6): KS6, only with filter KS6 (RunActiveChunks)
         AddCameraSteps(d);
         AddOpenWorldSteps(d);
         AddSessionSteps(d); // AgentPlaytest.Session.cs (plan scenes and dungeons, steps 1-3): SC1-SC3 on OpenWorld
