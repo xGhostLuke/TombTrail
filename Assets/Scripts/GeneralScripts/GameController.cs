@@ -118,10 +118,32 @@ public class GameController : MonoBehaviour {
     // ---- enemy registers (plan "TombTrail Kartensystem", step 3b) ----
 
     /// <summary>
-    /// The chunks whose enemies act this round. For now every chunk; step 6 narrows it to the 3x3 chunks around the player.
+    /// Chunks around the chunk of the player whose enemies act (step 6): 1 = the 3x3 chunks, at least 32 tiles in every
+    /// direction, far more than any viewing distance.
+    /// </summary>
+    public const int ActiveChunkRadius = 1;
+
+    /// <summary>
+    /// The chunks whose enemies act this round (plan "TombTrail Kartensystem", step 6): the existing chunks of the
+    /// <see cref="ActiveChunkRadius"/> square around the chunk of the player. Enemies further away sleep where they stand:
+    /// no wake check, no step, no attack, their "moved" flag is not touched. A new list on every call, so callers may nest.
     /// </summary>
     public IEnumerable<WorldChunk> ActiveChunks() {
-        return World.Chunks;
+        List<WorldChunk> active = new List<WorldChunk>(( 2 * ActiveChunkRadius + 1 ) * ( 2 * ActiveChunkRadius + 1 ));
+        Vector2Int player = LocatePlayer();
+        World.ChunksAround(new WorldPos(player.x, player.y).Chunk, ActiveChunkRadius, active);
+        return active;
+    }
+
+    /// <summary>True if the enemy stands in the register of an active chunk (<see cref="ActiveChunks"/>).</summary>
+    public bool IsEnemyActive(EnemyController enemy) {
+        WorldChunk chunk = World.ChunkOfEnemy(enemy);
+        if (chunk == null) {
+            return false;
+        }
+        Vector2Int player = LocatePlayer();
+        ChunkCoord center = new WorldPos(player.x, player.y).Chunk;
+        return Mathf.Abs(chunk.Coord.x - center.x) <= ActiveChunkRadius && Mathf.Abs(chunk.Coord.y - center.y) <= ActiveChunkRadius;
     }
 
     /// <summary>Every registered (living) enemy in turn order. Reading only; a new list on every call.</summary>
